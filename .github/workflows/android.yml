@@ -6,7 +6,13 @@ on:
     # Pushing a tag like v1.0.0 builds a release APK signed with the maintainer's key and publishes a versioned release
     tags: [ 'v*' ]
   pull_request:
+  # Actions → Android CI → Run workflow, with a version such as v1.0.0: same signed release, the tag is created for you
   workflow_dispatch:
+    inputs:
+      version:
+        description: 'Publish a signed release with this version (e.g. v1.0.0). Leave empty for a normal build.'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -15,6 +21,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -64,29 +72,33 @@ jobs:
 
       # ---- Versioned release (tags v*): signed with the release key from repository secrets ----
       - name: Build signed release APK
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: env.RELEASE_TAG != ''
         env:
           FKUB_KEYSTORE_BASE64: ${{ secrets.FKUB_KEYSTORE_BASE64 }}
           FKUB_KEYSTORE_PASSWORD: ${{ secrets.FKUB_KEYSTORE_PASSWORD }}
           FKUB_KEY_ALIAS: ${{ secrets.FKUB_KEY_ALIAS }}
           FKUB_KEY_PASSWORD: ${{ secrets.FKUB_KEY_PASSWORD }}
         run: |
+          if ! echo "$RELEASE_TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Version must look like v1.0.0 (got '$RELEASE_TAG')."
+            exit 1
+          fi
           if [ -z "$FKUB_KEYSTORE_BASE64" ]; then
             echo "::error::Release secrets are missing (FKUB_KEYSTORE_BASE64 etc.). See docs/RELEASING.md."
             exit 1
           fi
           export FKUB_KEYSTORE_PATH="$RUNNER_TEMP/fkub-release.jks"
           echo "$FKUB_KEYSTORE_BASE64" | base64 -d > "$FKUB_KEYSTORE_PATH"
-          export FKUB_VERSION_NAME="${GITHUB_REF_NAME#v}"
+          export FKUB_VERSION_NAME="${RELEASE_TAG#v}"
           ./gradlew --no-daemon :app:assembleRelease
           rm -f "$FKUB_KEYSTORE_PATH"
-          cp app/build/outputs/apk/release/app-release.apk "FKUB-${GITHUB_REF_NAME}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "FKUB-${RELEASE_TAG}.apk"
 
       - name: Publish versioned release
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: env.RELEASE_TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "FKUB-${GITHUB_REF_NAME}.apk" \
-            --title "FKUB ${GITHUB_REF_NAME}" \
+          gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" "FKUB-${RELEASE_TAG}.apk" \
+            --title "FKUB ${RELEASE_TAG}" \
             --notes "Signed release build. If you installed a debug build before, uninstall it once first (different signing key). 正式签名版。如果之前装过调试版，需要先卸载一次（签名不同）。"

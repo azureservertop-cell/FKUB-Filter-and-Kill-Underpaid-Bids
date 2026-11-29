@@ -39,6 +39,8 @@ git tag v1.0.0
 git push origin v1.0.0
 ```
 
+Or without git: GitHub → Actions → **Android CI** → **Run workflow** → type `v1.0.0` in the version box → Run. The tag is created for you.
+
 CI builds, signs and publishes **FKUB v1.0.0**. If the secrets are missing the job fails with a clear error and nothing is published.
 
 Phones that have the debug build must uninstall it once before installing a release build (different signing keys). After that, every release installs over the previous one.
