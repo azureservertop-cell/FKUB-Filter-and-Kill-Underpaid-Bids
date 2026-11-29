@@ -69,7 +69,8 @@ class OfferTracker(
      * Uber doesn't change a card's time while it is shown, so for the same price and distance keep the longer time
      * (the dropped part only ever makes it shorter) and any city already read, instead of flipping between results.
      */
-    private fun steady(o: DeliveryOffer): DeliveryOffer {
+    private fun steady(read: DeliveryOffer): DeliveryOffer {
+        val o = steadyPrice(read)
         val cur = current ?: return o
         if (cur.estimatedPayout == null || cur.distanceKm == null) return o
         if (o.estimatedPayout != cur.estimatedPayout || o.distanceKm != cur.distanceKm) return o
@@ -78,8 +79,36 @@ class OfferTracker(
             shopItems = o.shopItems ?: cur.shopItems, shopUnits = o.shopUnits ?: cur.shopUnits, kind = o.kind ?: cur.kind)
     }
 
+    private var votesFor: String? = null
+    private val priceVotes = HashMap<Double, Int>()
+    private var lastPrice: Double? = null
+    private var priceStreak = 0
+
+    /**
+     * OCR sometimes reads one card's price differently from frame to frame ("CA$13.45" as "CA$113.45"), while the trip
+     * line stays the same. For the same distance and time, keep the price read most often instead of flipping; a price
+     * read [PRICE_STREAK] times in a row also wins, so a new card with the same trip line still gets through.
+     */
+    private fun steadyPrice(o: DeliveryOffer): DeliveryOffer {
+        val price = o.estimatedPayout
+        val card = if (o.distanceKm != null && o.durationMinutes != null) "${o.distanceKm}|${o.durationMinutes}" else null
+        if (card == null || card != votesFor) {
+            priceVotes.clear(); lastPrice = null; priceStreak = 0
+            votesFor = card
+        }
+        if (card == null || price == null) return o
+        priceVotes[price] = (priceVotes[price] ?: 0) + 1
+        priceStreak = if (price == lastPrice) priceStreak + 1 else 1
+        lastPrice = price
+        val shown = current?.estimatedPayout ?: return o
+        if (current?.distanceKm != o.distanceKm || price == shown) return o
+        val wins = priceStreak >= PRICE_STREAK || (priceVotes[price] ?: 0) > (priceVotes[shown] ?: 0)
+        return if (wins) o else o.copy(estimatedPayout = shown)
+    }
+
     fun reset() {
         current = null; currentKey = null; incompleteSince = null; recentlyAnnounced.clear()
+        votesFor = null; priceVotes.clear(); lastPrice = null; priceStreak = 0
     }
 
     private fun prune(now: Long) {
@@ -87,6 +116,8 @@ class OfferTracker(
     }
 
     companion object {
+        private const val PRICE_STREAK = 3
+
         fun dedupKey(o: DeliveryOffer): String {
             val p = o.estimatedPayout?.let { (it * 100).roundToLong().toString() } ?: "?"
             val k = o.distanceKm?.let { (it * 10).roundToLong().toString() } ?: "?"

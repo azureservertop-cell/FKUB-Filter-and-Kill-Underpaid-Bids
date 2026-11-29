@@ -13,7 +13,7 @@ object OfferParser {
     data class Match<T>(val value: T, val raw: String, val start: Int)
 
     // Money: $9 / $9.00 / CA$9.00 / CA $1,234.50 / $ 9
-    private val MONEY = Regex("""(?<![A-Za-z0-9])(?:CA|C|CAD)?\s?\$\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?![\d])""")
+    private val MONEY = Regex("""(?<![A-Za-z0-9])(?:CA|C|CAD)?\s?\$\s?(\d{1,3}(?:,\d{3})+(?:\.\d{1,2})?|\d+(?:[.,]\d{1,2})?)(?![\dA-Za-z])""")
 
     // Distance: 29.92 km / 3.5km / 1.2 mi / 1,2 km (European decimal comma)
     private val DISTANCE = Regex("""(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:[.,]\d+)?)\s?(km|kms|kilometers?|kilometres?|mi|miles?)(?![A-Za-z])""", RegexOption.IGNORE_CASE)
@@ -118,6 +118,11 @@ object OfferParser {
             val (fixed, changed) = repairOcrPriceLine(rest)
             return if (changed) fixed to true else line to false
         }
+        // A stray mark read before the price ("E CA$11.49"): drop it. Only with a CA prefix, so ordinary text is left alone.
+        LEADING_JUNK.find(line)?.let { j ->
+            val (fixed, _) = repairOcrPriceLine(line.substring(j.range.last + 1))
+            return if (OCR_PRICE_LINE.matches(fixed.trim())) fixed to true else line to false
+        }
         // Letters OCR often confuses with digits ("CA$25.O7"), only after a leading currency symbol.
         val lookalikes = OCR_PRICE_PREFIX.find(line)?.let { p ->
             line.substring(0, p.range.last + 1) + line.substring(p.range.last + 1).map { DIGIT_LOOKALIKES[it] ?: it }.joinToString("")
@@ -143,9 +148,11 @@ object OfferParser {
         return out to (out != original && !(original.endsWith(fixed) && symbol == '$' && cents.isEmpty() && whole.length < 3))
     }
 
-    private val ADD_ON_PRICE = Regex("""^\s*\+\s*(?=(?:CA|C|CAD)?\s?[${'$'}S]\s?[\dOoIl|])""", RegexOption.IGNORE_CASE)
-    private val OCR_PRICE_PREFIX = Regex("""^\s*(CA|C|CAD)?\s?[${'$'}]\s?(?=[\dOoIl|])""", RegexOption.IGNORE_CASE)
-    private val DIGIT_LOOKALIKES = mapOf('O' to '0', 'o' to '0', 'I' to '1', 'l' to '1', '|' to '1')
+    private val ADD_ON_PRICE = Regex("""^\s*\+\s*(?=(?:CA|C|CAD)?\s?[${'$'}S]\s?[\dOoIlLZ|])""")
+    private val OCR_PRICE_PREFIX = Regex("""^\s*(CA|C|CAD)?\s?[${'$'}]\s?(?=[\dOoIlLZ|])""")
+    private val LEADING_JUNK = Regex("""^\s*\S{1,2}\s+(?=CA\s?[${'$'}]\s?[\dOoIlLZ|])""")
+    // "Z" for 7 and "L" for 1 were both seen on real cards ("CA$1Z08" = 17.08, "CA$IL.50" = 11.50).
+    private val DIGIT_LOOKALIKES = mapOf('O' to '0', 'o' to '0', 'I' to '1', 'l' to '1', 'L' to '1', '|' to '1', 'Z' to '7')
 
     private val TRIP_LINE = Regex("""(km|krn|kn)\b|\b(min|mins|hr|hrs)\b|\d\s?[nrm]min\b""", RegexOption.IGNORE_CASE)
     private val LOOKALIKE_BEFORE_UNIT = Regex("""(?<![A-Za-z0-9])[lI|](?=\s?(?:hr|hrs|h|min|mins)\b)""")

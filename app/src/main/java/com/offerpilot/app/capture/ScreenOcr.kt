@@ -33,6 +33,11 @@ class ScreenOcr(
     private val executor: Executor,
 ) {
     private val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+    private val retryHandler = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /** Error code of the last failed screenshot (for the debug trace). */
+    @Volatile var lastError: Int? = null
+        private set
 
     /**
      * [onResult] is called on [executor]; null on failure.
@@ -48,6 +53,7 @@ class ScreenOcr(
     fun recognize(
         region: Rect, windowId: Int, packageName: String,
         bandTop: Int = 0, bandBottom: Int = Int.MAX_VALUE,
+        retried: Boolean = false,
         onResult: (ScreenText?) -> Unit,
     ) {
         val takenAt = System.currentTimeMillis()
@@ -113,7 +119,17 @@ class ScreenOcr(
                 override fun onFailure(errorCode: Int) {
                     Log.w(TAG, "screenshot failed: $errorCode (windowOnly=$windowOnly)")
                     // Window screenshot failed (e.g. an unreadable overlay window) → fall back to full screenshot + crop
-                    if (windowOnly) recognize(region, -1, packageName, bandTop, bandBottom, onResult) else onResult(null)
+                    lastError = errorCode
+                    when {
+                        // The system allows one screenshot every ~333 ms, shared with debug captures: wait and try once more
+                        // instead of losing this read (in continuous capture this used to drop about 3 reads in 10).
+                        errorCode == AccessibilityService.ERROR_TAKE_SCREENSHOT_INTERVAL_TIME_SHORT && !retried ->
+                            retryHandler.postDelayed({
+                                recognize(region, windowId, packageName, bandTop, bandBottom, retried = true, onResult = onResult)
+                            }, RETRY_DELAY_MS)
+                        windowOnly -> recognize(region, -1, packageName, bandTop, bandBottom, retried, onResult)
+                        else -> onResult(null)
+                    }
                 }
             }
             if (windowOnly) service.takeScreenshotOfWindow(windowId, executor, callback)
@@ -130,5 +146,8 @@ class ScreenOcr(
         bitmaps.filterNotNull().distinct().forEach { if (!it.isRecycled) it.recycle() }
     }
 
-    private companion object { const val TAG = "ScreenOcr" }
+    private companion object {
+        const val TAG = "ScreenOcr"
+        const val RETRY_DELAY_MS = 350L
+    }
 }

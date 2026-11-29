@@ -549,3 +549,43 @@ class LostHourTest {
         assertEquals(62.0, read("CA$22.07", "including estimated tip", "(9 lhr 2 min (32.6 km) total", "Match").durationMinutes)
     }
 }
+
+/** From the continuous-capture sessions of 2026-11-26 / 11-27. */
+class Debug1127Test {
+    private fun ocr(vararg lines: String) = ScreenText("com.ubercab.driver", lines.map { TextNode(it) }, 1000L, com.offerpilot.core.model.OfferSource.OCR)
+    private fun offer(vararg lines: String) = assertIs<AdapterResult.Offer>(UberDriverAdapter().extract(ocr(*lines))).offer
+
+    @Test fun z_for_7_and_lost_point() =
+        assertEquals(17.08, offer("Delivery (2) Exclusive", "CA\$1Z08", "including estimated tip", "O 49 min (16.5 km) total", "Accept").estimatedPayout)
+
+    @Test fun capital_l_for_1() =
+        assertEquals(11.5, offer("Y Delivery Exclusive", "CA\$IL.50", "including estimated tip", "() 52 min (21.8 km) total", "Accept").estimatedPayout)
+
+    @Test fun stray_mark_before_price() =
+        assertEquals(11.49, offer("Shop& Deliver Exclusive", "E CA\$1l.49", "including estimated tip", "3items (4 units)", "() 26 min (3.1 km) total", "Accept").estimatedPayout)
+
+    @Test fun own_pill_is_not_read_and_add_on_price() {
+        val o = offer("Net \$11/h", "Shop & Deliver", "+ CA\$L3,45", "including estimated tip", "+13 items (19 units)", "O +39 min (+ 1.5 km) total", "Accept")
+        assertEquals(13.45, o.estimatedPayout); assertEquals(39.0, o.durationMinutes)
+    }
+
+    @Test fun letter_glued_to_price_is_not_a_price() =
+        assertEquals(null, offer("Delivery", "CA\$1B08", "including estimated tip", "49 min (16.5 km) total", "Accept").estimatedPayout)
+
+    @Test fun matched_by_another_driver_is_no_offer() {
+        assertIs<AdapterResult.NoOffer>(UberDriverAdapter().extract(ocr("Delivery", "CA\$9.08", "including estimated tip", "Pizza Hut", "() Another driver matched to this", "request", "Match")))
+        assertIs<AdapterResult.NoOffer>(UberDriverAdapter().extract(ocr("Shop & Deliver (2)", "CA\$18.56", "including estimated tip", "O 2items (2 u", "O 40m Matching in progress", "Match")))
+    }
+
+    @Test fun one_odd_price_read_does_not_flip_the_card() {
+        val t = com.offerpilot.core.tracking.OfferTracker()
+        fun read(price: String, now: Long) = t.onFrame(UberDriverAdapter().extract(ocr("Shop & Deliver", price, "including estimated tip", "39 min (1.5 km) total", "Accept")), now)
+        assertIs<com.offerpilot.core.tracking.TrackerEvent.NewOffer>(read("CA\$13.45", 0))
+        assertIs<com.offerpilot.core.tracking.TrackerEvent.Unchanged>(read("CA\$13.45", 1000))
+        assertIs<com.offerpilot.core.tracking.TrackerEvent.Unchanged>(read("CA\$113.45", 2000))
+        assertEquals(13.45, t.activeOffer!!.estimatedPayout)
+        // a different price read three times in a row is a new card
+        read("CA\$20.00", 3000); read("CA\$20.00", 4000)
+        assertIs<com.offerpilot.core.tracking.TrackerEvent.NewOffer>(read("CA\$20.00", 5000))
+    }
+}

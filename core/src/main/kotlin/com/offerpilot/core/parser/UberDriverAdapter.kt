@@ -31,7 +31,9 @@ class UberDriverAdapter(
     var lastDebug: AdapterDebug? = null
         private set
 
-    private val EXPIRED = Regex("""no longer available|request is no longer""", RegexOption.IGNORE_CASE)
+    private val EXPIRED = Regex("""no longer available|request is no longer|another driver matched|matching in progress""", RegexOption.IGNORE_CASE)
+    /** Our own overlay, caught by a full-screen screenshot: the "Net $11/h" pill and the recording badge. */
+    private val OWN_OVERLAY = Regex("""-?\$\s?\d+\s?/\s?h\b|^\W{0,2}REC \d+$""")
 
     private data class Cand(val value: Double, val node: TextNode, val nodeIndex: Int)
 
@@ -80,13 +82,14 @@ class UberDriverAdapter(
     }
 
     private fun extractSingle(screen: ScreenText): AdapterResult {
-        // Uber greys a taken card out with "This request is no longer available": nothing left to evaluate.
+        // Uber greys a taken card out with "This request is no longer available" / "Another driver matched to this
+        // request", and shows "Matching in progress" after the driver tapped Match: nothing left to evaluate.
         if (screen.nodes.any { EXPIRED.containsMatchIn(it.text) }) {
             lastDebug = AdapterDebug(note = "offer no longer available")
             return AdapterResult.NoOffer
         }
         var repairedPrice = false
-        val nodes = joinSplitHours(screen.nodes.filter { it.text.isNotBlank() }).map { n ->
+        val nodes = joinSplitHours(screen.nodes.filter { it.text.isNotBlank() && !OWN_OVERLAY.containsMatchIn(it.text) }).map { n ->
             if (screen.source != com.offerpilot.core.model.OfferSource.OCR) return@map n
             val (t1, priceFixed) = OfferParser.repairOcrPriceLine(n.text)
             val (t, tripFixed) = OfferParser.repairOcrTripLine(t1)

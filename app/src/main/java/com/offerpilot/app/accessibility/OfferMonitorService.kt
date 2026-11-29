@@ -65,6 +65,7 @@ class OfferMonitorService : AccessibilityService() {
         private const val MAX_AUTO_SNAPSHOTS = 30
         /** Continuous capture: minimum gap between two snapshots, and the per-session limit. */
         private const val RECORD_MIN_INTERVAL_MS = 1000L
+        private const val RECORD_SCREENSHOT_DELAY_MS = 350L
         /** Minimum gap between two OCR screenshots (the system also rate-limits takeScreenshot). */
         private const val OCR_MIN_INTERVAL_MS = 800L
         /** Wait after a scroll before reading the list again. */
@@ -340,7 +341,7 @@ class OfferMonitorService : AccessibilityService() {
             // A normal node frame arrived while OCR was running (the popup closed) → discard, so no stale verdict is shown
             val stale = gen != frameGeneration
             if (screen == null || adapted == null || stale) {
-                trace("ocr window=${window.id} dropped: screenshot=${screen != null} stale=$stale")
+                trace("ocr window=${window.id} dropped: screenshot=${screen != null} stale=$stale" + if (screen == null) " error=${ocr.lastError}" else "")
             } else if (s.monitoringEnabled) {
                 lastOcrLines = screen.nodes.map { it.text }
                 lastOcrLinesAt = System.currentTimeMillis()
@@ -602,7 +603,8 @@ class OfferMonitorService : AccessibilityService() {
             snapshots.capture(settings.targetPackages, "record", adapter.lastDebug, into = dir, ocrLines = recentOcrLines())
         }
             .onFailure { Log.w(TAG, "record failed", it) }.getOrNull() ?: return
-        if (settings.snapshotScreenshot) captureScreenshot(file)
+        // Slightly later, so the offer read of this same frame gets the screenshot first (the system rate-limits them).
+        if (settings.snapshotScreenshot) workHandler.postDelayed({ captureScreenshot(file) }, RECORD_SCREENSHOT_DELAY_MS)
         recordLastHash = hash
         recordLastAt = now
         recordCount++
