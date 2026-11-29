@@ -101,8 +101,18 @@ class ScreenOcr(
                                         },
                                     )
                                 }
-                                recycle(full, crop)
                                 onResult(ScreenText(packageName, nodes, takenAt, OfferSource.OCR))
+                                val probe = onProbe
+                                // Only offer cards (they carry the "estimated tip" label), so other apps' text never reaches the trace
+                                if (probe != null && nodes.any { '$' in it.text } && nodes.any { it.text.contains("estimated", ignoreCase = true) }) {
+                                    val first = StringBuilder("1x: ").append(keyLines(nodes.map { it.text }))
+                                    runProbes(c, listOf(0.5f, 2f), first) { summary ->
+                                        recycle(full, crop)
+                                        probe(summary)
+                                    }
+                                } else {
+                                    recycle(full, crop)
+                                }
                             }
                             .addOnFailureListener(executor) { e ->
                                 Log.w(TAG, "ocr failed", e)
@@ -140,6 +150,32 @@ class ScreenOcr(
         }
     }
 
+    /**
+     * Debug only (set while continuous capture is on): the same picture is read again at half and double size and the
+     * price / trip lines of all three reads go to the trace, to find out whether another size reads Uber's digits better.
+     * Nothing is shown or used for the verdict.
+     */
+    @Volatile var onProbe: ((String) -> Unit)? = null
+
+    private fun runProbes(src: Bitmap, scales: List<Float>, acc: StringBuilder, done: (String) -> Unit) {
+        val s = scales.firstOrNull() ?: return done(acc.toString())
+        val rest = scales.drop(1)
+        val w = (src.width * s).toInt()
+        val h = (src.height * s).toInt()
+        if (src.isRecycled || w < 32 || h < 32 || w.toLong() * h > MAX_PROBE_PIXELS) return runProbes(src, rest, acc, done)
+        val scaled = try { Bitmap.createScaledBitmap(src, w, h, true) } catch (t: Throwable) { return runProbes(src, rest, acc, done) }
+        recognizer.process(InputImage.fromBitmap(scaled, 0)).addOnCompleteListener(executor) { task ->
+            if (task.isSuccessful) {
+                acc.append(" || ").append(s).append("x: ").append(keyLines(task.result.textBlocks.flatMap { it.lines }.map { it.text }))
+            }
+            if (scaled !== src && !scaled.isRecycled) scaled.recycle()
+            runProbes(src, rest, acc, done)
+        }
+    }
+
+    private fun keyLines(lines: List<String>): String =
+        lines.filter { '$' in it || it.contains("min") || it.contains("km") }.joinToString(" | ")
+
     fun close() = recognizer.close()
 
     private fun recycle(vararg bitmaps: Bitmap?) {
@@ -149,5 +185,6 @@ class ScreenOcr(
     private companion object {
         const val TAG = "ScreenOcr"
         const val RETRY_DELAY_MS = 350L
+        const val MAX_PROBE_PIXELS = 8_000_000L
     }
 }

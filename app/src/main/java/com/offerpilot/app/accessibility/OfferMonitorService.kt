@@ -315,6 +315,7 @@ class OfferMonitorService : AccessibilityService() {
         val gen = frameGeneration
         val started = SystemClock.elapsedRealtime()
         val (bandTop, bandBottom) = ocrBand(settings)
+        ocr.onProbe = if (recordDir != null) { summary -> trace("probe $summary") } else null
         ocr.recognize(window.bounds, window.id, pkg, bandTop, bandBottom) { banded ->
             // The card sits higher than the reading area (e.g. a single Trip Radar card near the top): the trip line was
             // read but the price was cut off. Read the whole window once more instead of giving up.
