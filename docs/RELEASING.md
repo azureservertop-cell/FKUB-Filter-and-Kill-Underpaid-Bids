@@ -18,7 +18,7 @@ Public releases are signed with a **private release key** that only the maintain
 
 2. **Back it up.** Keep `fkub-release.jks` and both passwords somewhere safe (a password manager plus an offline copy). If you lose them, you can never publish an update that installs over existing installs. Never commit the file.
 
-3. **Add four repository secrets** (GitHub → the repo → Settings → Secrets and variables → Actions → New repository secret):
+3. **Add four secrets to an environment named `FKUB_KEY`** (GitHub → the repo → Settings → Environments → New environment → `FKUB_KEY` → Add environment secret). Only the release job can read them:
 
    | Secret | Value |
    |---|---|
@@ -57,7 +57,7 @@ Phones that have the debug build must uninstall it once before installing a rele
 
 1. **在你自己的电脑上生成发布签名**（需要 JDK，也可以用 Android Studio → Build → Generate Signed App Bundle / APK → Create new）：命令见上面英文部分。密码要设强一点并记下来。
 2. **备份。** 把 `fkub-release.jks` 和两个密码放在安全的地方（密码管理器加一份离线备份）。丢了就再也无法发布能覆盖安装的更新。绝对不要提交到仓库。
-3. **添加四个仓库 secret**（GitHub → 仓库 → Settings → Secrets and variables → Actions → New repository secret）：`FKUB_KEYSTORE_BASE64`（签名文件的 base64，命令见上）、`FKUB_KEYSTORE_PASSWORD`、`FKUB_KEY_ALIAS`（`fkub`）、`FKUB_KEY_PASSWORD`。
+3. **在名为 `FKUB_KEY` 的 Environment 里添加四个 secret**（GitHub → 仓库 → Settings → Environments → New environment → `FKUB_KEY` → Add environment secret；只有发布任务能读到）：`FKUB_KEYSTORE_BASE64`（签名文件的 base64，命令见上）、`FKUB_KEYSTORE_PASSWORD`、`FKUB_KEY_ALIAS`（`fkub`）、`FKUB_KEY_PASSWORD`。
 
 ### 每次发布
 

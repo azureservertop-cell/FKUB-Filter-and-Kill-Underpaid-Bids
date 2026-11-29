@@ -21,8 +21,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.version }}
     steps:
       - uses: actions/checkout@v4
 
@@ -70,9 +68,27 @@ jobs:
             --notes "Debug APK built automatically from main. Recognition and advice only; it never taps anything. English by default, Chinese in the app. 由 main 分支自动构建的调试版，App 内可切换中文。" \
             --prerelease
 
-      # ---- Versioned release (tags v*): signed with the release key from repository secrets ----
+  # ---- Versioned release (tag v*, or Run workflow with a version): signed with the maintainer's release key ----
+  # The key lives in the secrets of the "FKUB_KEY" environment (Settings → Environments), so only this job can read it.
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.version != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: FKUB_KEY
+    env:
+      RELEASE_TAG: ${{ startsWith(github.ref, 'refs/tags/v') && github.ref_name || inputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
       - name: Build signed release APK
-        if: env.RELEASE_TAG != ''
         env:
           FKUB_KEYSTORE_BASE64: ${{ secrets.FKUB_KEYSTORE_BASE64 }}
           FKUB_KEYSTORE_PASSWORD: ${{ secrets.FKUB_KEYSTORE_PASSWORD }}
@@ -95,7 +111,6 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk "FKUB-${RELEASE_TAG}.apk"
 
       - name: Publish versioned release
-        if: env.RELEASE_TAG != ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
