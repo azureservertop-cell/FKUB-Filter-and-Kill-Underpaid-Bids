@@ -29,7 +29,11 @@ class OverlayController(private val service: AccessibilityService) {
     /**
      * Shows a verdict. [showText] controls the text pill, [showGlow] the edge glow (no glow when the verdict is unknown).
      */
-    fun show(text: String, verdict: Verdict, position: OverlayPosition, seconds: Int, showText: Boolean = true, showGlow: Boolean = true) {
+    fun show(
+        text: String, verdict: Verdict, position: OverlayPosition, seconds: Int, showText: Boolean = true, showGlow: Boolean = true,
+        /** Colour-wheel mode: position on red (0) → yellow (1) → green (2) → blue (3); null = the tier's fixed colour. */
+        wheel: Double? = null,
+    ) {
         main.post {
             main.removeCallbacks(hideRunnable)
             main.postDelayed(hideRunnable, seconds.coerceIn(2, 60) * 1000L)
@@ -38,7 +42,7 @@ class OverlayController(private val service: AccessibilityService) {
                     runCatching { wm.addView(v, glowParams()) }.onFailure { return@also }
                     glow = v
                 }
-                g.setGlowColor(colorFor(verdict) or 0xFF000000.toInt())
+                g.setGlowColor(colorFor(verdict, wheel) or 0xFF000000.toInt())
                 g.startPulse()
             } else {
                 removeGlow()
@@ -50,8 +54,9 @@ class OverlayController(private val service: AccessibilityService) {
             }
             runCatching { wm.updateViewLayout(tv, params(position)) }
             tv.text = text
-            (tv.background as GradientDrawable).setColor(colorFor(verdict))
-            tv.setTextColor(if (verdict == Verdict.MIN_WAGE) Color.BLACK else Color.WHITE)
+            val bg = colorFor(verdict, wheel)
+            (tv.background as GradientDrawable).setColor(bg)
+            tv.setTextColor(textOn(bg))
         }
     }
 
@@ -87,7 +92,7 @@ class OverlayController(private val service: AccessibilityService) {
     }
 
     /** One badge per offer card in a list (Trip Radar): its text, colour and the card's price line on screen. */
-    data class CardBadge(val text: String, val verdict: Verdict, val top: Int, val bottom: Int)
+    data class CardBadge(val text: String, val verdict: Verdict, val top: Int, val bottom: Int, val wheel: Double? = null)
 
     private val cardViews = mutableListOf<TextView>()
 
@@ -108,8 +113,9 @@ class OverlayController(private val service: AccessibilityService) {
                     cardViews += v
                 }
                 tv.text = b.text
-                (tv.background as GradientDrawable).setColor(colorFor(b.verdict))
-                tv.setTextColor(if (b.verdict == Verdict.MIN_WAGE) Color.BLACK else Color.WHITE)
+                val bg = colorFor(b.verdict, b.wheel)
+                (tv.background as GradientDrawable).setColor(bg)
+                tv.setTextColor(textOn(bg))
                 val badgeH = dp(34f).toInt()
                 val y = (b.top + b.bottom) / 2 - badgeH / 2
                 runCatching { wm.updateViewLayout(tv, cardParams(y)) }
@@ -219,6 +225,26 @@ class OverlayController(private val service: AccessibilityService) {
             OverlayPosition.TOP -> { gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL; y = (h * 0.06).toInt() }
             OverlayPosition.CENTER -> { gravity = Gravity.CENTER; y = 0 }
         }
+    }
+
+    /** Black text on light backgrounds (yellow, lime), white on the rest. */
+    private fun textOn(bg: Int): Int =
+        if (0.299 * Color.red(bg) + 0.587 * Color.green(bg) + 0.114 * Color.blue(bg) > 150) Color.BLACK else Color.WHITE
+
+    /**
+     * [wheel] set: mix the two neighbouring tier colours around the colour wheel (through orange, lime, teal) instead of
+     * using the tier's fixed colour.
+     */
+    private fun colorFor(v: Verdict, wheel: Double?): Int {
+        if (wheel == null || v == Verdict.UNKNOWN) return colorFor(v)
+        val stops = listOf(Verdict.LOSS, Verdict.MIN_WAGE, Verdict.GOOD, Verdict.GREAT).map { colorFor(it) }
+        val p = wheel.coerceIn(0.0, 3.0)
+        val i = p.toInt().coerceAtMost(2)
+        val t = (p - i).toFloat()
+        val a = FloatArray(3).also { Color.colorToHSV(stops[i], it) }
+        val b = FloatArray(3).also { Color.colorToHSV(stops[i + 1], it) }
+        val hsv = floatArrayOf(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)
+        return Color.HSVToColor(Color.alpha(stops[i]), hsv)
     }
 
     private fun colorFor(v: Verdict) = when (v) {

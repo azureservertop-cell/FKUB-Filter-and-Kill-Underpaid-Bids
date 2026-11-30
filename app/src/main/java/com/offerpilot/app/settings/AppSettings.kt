@@ -61,6 +61,8 @@ data class AppSettings(
     val overlayEnabled: Boolean = true,
     /** Screen edge glow (blue / green / yellow / red). */
     val edgeGlowEnabled: Boolean = true,
+    /** Colour-wheel mode: the glow / pill colour mixes continuously between the tier colours by how good the offer is. */
+    val colorWheelEnabled: Boolean = false,
     /** When nodes don't contain the offer (Uber hides the popup), recognize it via accessibility screenshot + on-device OCR. */
     val ocrEnabled: Boolean = true,
     val overlayPosition: OverlayPosition = OverlayPosition.TOP,

@@ -47,6 +47,7 @@ class SettingsRepository(private val context: Context) {
         val overlay = booleanPreferencesKey("overlay_enabled")
         val ocr = booleanPreferencesKey("ocr_enabled")
         val glow = booleanPreferencesKey("edge_glow_enabled")
+        val colorWheel = booleanPreferencesKey("color_wheel_enabled")
         val overlayPos = stringPreferencesKey("overlay_position")
         val overlaySec = intPreferencesKey("overlay_seconds")
         val overlayUntilGone = booleanPreferencesKey("overlay_until_gone")
@@ -132,6 +133,7 @@ class SettingsRepository(private val context: Context) {
             overlayEnabled = this[K.overlay] ?: d.overlayEnabled,
             ocrEnabled = this[K.ocr] ?: d.ocrEnabled,
             edgeGlowEnabled = this[K.glow] ?: d.edgeGlowEnabled,
+            colorWheelEnabled = this[K.colorWheel] ?: d.colorWheelEnabled,
             overlayPosition = this[K.overlayPos]?.let { runCatching { OverlayPosition.valueOf(it) }.getOrNull() } ?: d.overlayPosition,
             overlaySeconds = this[K.overlaySec] ?: d.overlaySeconds,
             overlayUntilGone = this[K.overlayUntilGone] ?: d.overlayUntilGone,
@@ -186,6 +188,7 @@ class SettingsRepository(private val context: Context) {
             p[K.overlay] = n.overlayEnabled
             p[K.ocr] = n.ocrEnabled
             p[K.glow] = n.edgeGlowEnabled
+            p[K.colorWheel] = n.colorWheelEnabled
             p[K.overlayPos] = n.overlayPosition.name
             p[K.overlaySec] = n.overlaySeconds
             p[K.overlayUntilGone] = n.overlayUntilGone

@@ -380,6 +380,10 @@ class OfferMonitorService : AccessibilityService() {
         }
     }
 
+    /** Colour-wheel mode: where this offer sits between red and blue; null when the mode is off. */
+    private fun wheelPosition(r: com.offerpilot.core.model.EvaluationResult, s: AppSettings): Double? =
+        if (s.colorWheelEnabled) com.offerpilot.core.rules.ColorWheel.position(r.ratio, s.evaluator.goodRatio, s.evaluator.greatRatio) else null
+
     private val listHistoryKeys = LinkedHashSet<String>()
 
     /**
@@ -393,7 +397,7 @@ class OfferMonitorService : AccessibilityService() {
             val town = if (!s.evaluator.outOfTownAlert) null
             else DropoffCity.outOfTown(c.offer.dropoffCity, s.homeCities.ifBlank { s.fuel.region })
             recordListHistory(c.offer, s)
-            OverlayController.CardBadge(OfferMessages.overlay(c.offer, r, s.language, town), r.verdict, c.anchor.top, c.anchor.bottom)
+            OverlayController.CardBadge(OfferMessages.overlay(c.offer, r, s.language, town), r.verdict, c.anchor.top, c.anchor.bottom, wheelPosition(r, s))
         }
         if (s.overlayEnabled && badges.isNotEmpty()) overlay.showCards(badges) else overlay.hideCards()
         MonitorState.update { it.copy(lastAdapterNote = adapter.lastDebug?.note) }
@@ -498,6 +502,7 @@ class OfferMonitorService : AccessibilityService() {
                 // "Until gone": the tracker clears it when the card leaves; the cap is only a safety net.
                 if (s.overlayUntilGone && out.offer.source != OfferSource.MOCK) OVERLAY_MAX_SECONDS else s.overlaySeconds,
                 showText = s.overlayEnabled, showGlow = s.edgeGlowEnabled,
+                wheel = wheelPosition(out.result, s),
             )
         }
         if (out.announce) {
