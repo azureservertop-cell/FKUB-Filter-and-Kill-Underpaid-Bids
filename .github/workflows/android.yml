@@ -116,4 +116,4 @@ jobs:
         run: |
           gh release create "$RELEASE_TAG" --target "$GITHUB_SHA" "FKUB-${RELEASE_TAG}.apk" \
             --title "FKUB ${RELEASE_TAG}" \
-            --notes "Signed release build. If you installed a debug build before, uninstall it once first (different signing key). 正式签名版。如果之前装过调试版，需要先卸载一次（签名不同）。"
+            --notes "Signed release build. If you installed a debug build before, uninstall it once first (different signing key). 正式签名版。如果之前装过调试版，需要先卸载一次（签名不同）。 Signing certificate SHA-256 / 签名证书指纹: 32:29:43:D1:20:1C:B3:42:D4:33:BC:D1:85:1B:A8:06:62:19:7B:F9:F1:8D:5E:AC:13:AE:32:C8:07:E4:CC:FB"

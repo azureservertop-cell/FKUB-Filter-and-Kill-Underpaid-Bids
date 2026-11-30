@@ -6,6 +6,16 @@ The rolling `latest` build is a **debug** build signed with the public key in `a
 
 Public releases are signed with a **private release key** that only the maintainer holds. CI reads it from GitHub Actions secrets when you push a tag such as `v1.0.0`, builds `:app:assembleRelease` and publishes a versioned (non-prerelease) GitHub Release with `FKUB-v1.0.0.apk`.
 
+## Verifying a release
+
+Every official release APK is signed with the certificate whose SHA-256 fingerprint is
+
+`32:29:43:D1:20:1C:B3:42:D4:33:BC:D1:85:1B:A8:06:62:19:7B:F9:F1:8D:5E:AC:13:AE:32:C8:07:E4:CC:FB`
+
+Check a downloaded APK with `apksigner verify --print-certs FKUB-v1.0.0.apk`. A different fingerprint means the file was not built by the maintainer.
+
+正式版 APK 的签名证书 SHA-256 指纹如上；用 `apksigner verify --print-certs` 核对，指纹不同就不是维护者发布的。
+
 ## One-time setup
 
 1. **Create the release key on your own computer** (needs a JDK, or use Android Studio → Build → Generate Signed App Bundle / APK → Create new):
