@@ -13,6 +13,18 @@ When Uber Driver pops up a delivery offer, FKUB reads the price, distance and ti
 
 > **Recognition and advice only. It never taps anything.** There is no auto-accept or auto-reject, and the accessibility config declares no gesture capability. Everything is computed on the device. The only network use is downloading public regional fuel prices in Auto fuel-price mode; offers and screenshots never leave the phone.
 
+## The rules of FKUB
+
+1. The first rule of FKUB: you do not talk about FKUB in public.
+2. The second rule of FKUB: you DO NOT talk about FKUB in public.
+3. Want to share it? DM a driver you trust.
+4. No screenshots in public groups or on TikTok, and no tagging the platform.
+5. FKUB never taps Accept or Decline. Which button you press is always your call.
+6. FKUB is free, forever. If someone charges you for it, it isn't FKUB.
+7. If this is your first night with FKUB, you have to set your own numbers.
+
+*Half a joke, half serious: keep it low-key. The source stays public on GitHub, and telling a friend in private is fine.*
+
 ## Download
 
 On your phone open **Releases → latest** and download [`FKUB-debug.apk`](https://github.com/azureservertop-cell/FKUB-Filter-and-Kill-Underpaid-Bids/releases/download/latest/FKUB-debug.apk). CI rebuilds it on every push to `main`.

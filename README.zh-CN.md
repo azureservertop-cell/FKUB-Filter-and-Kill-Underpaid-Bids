@@ -13,6 +13,18 @@ Uber Driver 弹出配送订单时，FKUB 读取报价、距离和时间，按你
 
 > **只识别、只建议，不会点击。** 不会自动接单或拒单，无障碍配置里也没有声明手势能力。全部计算在本机完成。唯一的联网是“自动油价”模式下载政府公开的地区平均油价，订单和截图都不会离开手机。
 
+## FKUB 守则
+
+1. FKUB 第一条守则：不要公开跳脸谈论 FKUB。
+2. FKUB 第二条守则：不要！公开跳脸！谈论 FKUB。
+3. 想推荐？私信发给信得过的司机。
+4. 别在公开群、TikTok 上晒截图，别 @ 平台。
+5. FKUB 不替你点接单或拒单，按哪个键永远是你自己决定。
+6. FKUB 永远免费。谁要你付钱，那就不是 FKUB。
+7. 如果这是你第一晚用 FKUB，你必须先填上自己的数字。
+
+*半开玩笑半认真：低调就好。源码照常公开在 GitHub，私下告诉朋友完全没问题。*
+
 ## 下载
 
 在手机上打开仓库的 **Releases → latest**，下载 [`FKUB-debug.apk`](https://github.com/azureservertop-cell/FKUB-Filter-and-Kill-Underpaid-Bids/releases/download/latest/FKUB-debug.apk)。每次推送 main 后 CI 会自动更新。

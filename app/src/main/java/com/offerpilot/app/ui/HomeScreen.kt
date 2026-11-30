@@ -145,6 +145,19 @@ fun HomeScreen(s: AppSettings, repo: SettingsRepository, modifier: Modifier) {
 
         SoundSection(s, repo)
 
+        // Fight Club style house rules: stay low-key. Private recommendations and the public repo are fine.
+        Section(tr("The rules of FKUB", "FKUB 守则")) {
+            Text(tr("1. The first rule of FKUB: you do not talk about FKUB in public.", "1. FKUB 第一条守则：不要公开跳脸谈论 FKUB。"), style = MaterialTheme.typography.bodyMedium)
+            Text(tr("2. The second rule of FKUB: you DO NOT talk about FKUB in public.", "2. FKUB 第二条守则：不要！公开跳脸！谈论 FKUB。"), style = MaterialTheme.typography.bodyMedium)
+            Text(tr("3. Want to share it? DM a driver you trust.", "3. 想推荐？私信发给信得过的司机。"), style = MaterialTheme.typography.bodyMedium)
+            Text(tr("4. No screenshots in public groups or on TikTok, and no tagging the platform.", "4. 别在公开群、TikTok 上晒截图，别 @ 平台。"), style = MaterialTheme.typography.bodyMedium)
+            Text(tr("5. FKUB never taps Accept or Decline. Which button you press is always your call.", "5. FKUB 不替你点接单或拒单，按哪个键永远是你自己决定。"), style = MaterialTheme.typography.bodyMedium)
+            Text(tr("6. FKUB is free, forever. If someone charges you for it, it isn't FKUB.", "6. FKUB 永远免费。谁要你付钱，那就不是 FKUB。"), style = MaterialTheme.typography.bodyMedium)
+            Text(tr("7. If this is your first night with FKUB, you have to set your own numbers.", "7. 如果这是你第一晚用 FKUB，你必须先填上自己的数字。"), style = MaterialTheme.typography.bodyMedium)
+            Text(tr("Half a joke, half serious: keep it low-key. The source stays public on GitHub, and telling a friend in private is fine.", "半开玩笑半认真：低调就好。源码照常公开在 GitHub，私下告诉朋友完全没问题。"),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+
         VersionFooter(s, repo)
 
     }
