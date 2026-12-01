@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -20,6 +21,8 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,6 +34,7 @@ import com.offerpilot.app.settings.AppSettings
 import com.offerpilot.app.settings.OverlayPosition
 import com.offerpilot.app.settings.SettingsRepository
 import com.offerpilot.core.i18n.Lang
+import com.offerpilot.core.rules.ColorWheelStops
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
@@ -120,6 +124,9 @@ fun HomeScreen(s: AppSettings, repo: SettingsRepository, modifier: Modifier) {
                 tr("Instead of four fixed colours, the colour mixes smoothly: red → orange → yellow → lime → green → teal → blue → purple. Pure yellow = exactly your own standard; the further towards purple, the better. Sounds still follow the four tiers.",
                     "不再只有四种固定颜色，而是连续过渡：红 → 橙 → 黄 → 黄绿 → 绿 → 青 → 蓝 → 紫。纯黄 = 刚好达到你自己的标准，越偏紫越值。提示音仍按四个档位。"),
             )
+            if (s.colorWheelEnabled) {
+                ColorWheelStopsSection(s, repo)
+            }
             SwitchRow(tr("Top pill (estimated net hourly)", "顶部提示条（预估净时薪）"), s.overlayEnabled, { v -> upd { it.copy(overlayEnabled = v) } })
             SwitchRow(
                 tr("Screenshot recognition (OCR)", "截图识别（OCR）"), s.ocrEnabled, { v -> upd { it.copy(ocrEnabled = v) } },
@@ -226,6 +233,68 @@ private fun OcrBandSetting(s: AppSettings, repo: SettingsRepository) {
             tr("Smaller is faster and ignores map labels. Offer cards and Match cards sit in the lower part; the Trip Radar list starts near the top, so cards above the area won't get a badge.",
                 "范围越小识别越快，也不会读到地图上的文字。弹出的订单和 Match 卡片都在下半部分；Trip Radar 列表从屏幕上方开始，范围以外的卡片不会显示标记。"),
             style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+/**
+ * Five sliders that let the user set the ratio (as a percentage) at which each colour-wheel stop is "pure".
+ * The sliders are shown indented below the Colour wheel switch, only when the mode is on.
+ */
+@Composable
+private fun ColorWheelStopsSection(s: AppSettings, repo: SettingsRepository) {
+    val scope = rememberCoroutineScope()
+    val cs = s.colorWheelStops
+    fun updStops(f: (ColorWheelStops) -> ColorWheelStops) =
+        scope.launch { repo.update { it.copy(colorWheelStops = f(it.colorWheelStops)) } }
+
+    // Each entry: label, current value (0–300 %, step 5), and an update lambda.
+    data class StopEntry(val label: String, val value: Float, val update: (Float) -> Unit)
+    val entries = listOf(
+        StopEntry(tr("🔴 Red at", "🔴 红色 ="), cs.red.toFloat() * 100f) { v -> updStops { it.copy(red = v.toDouble() / 100.0) } },
+        StopEntry(tr("🟡 Yellow at", "🟡 黄色 ="), cs.yellow.toFloat() * 100f) { v -> updStops { it.copy(yellow = v.toDouble() / 100.0) } },
+        StopEntry(tr("🟢 Green at", "🟢 绿色 ="), cs.green.toFloat() * 100f) { v -> updStops { it.copy(green = v.toDouble() / 100.0) } },
+        StopEntry(tr("🔵 Blue at", "🔵 蓝色 ="), cs.blue.toFloat() * 100f) { v -> updStops { it.copy(blue = v.toDouble() / 100.0) } },
+        StopEntry(tr("🟣 Purple at", "🟣 紫色 ="), cs.purple.toFloat() * 100f) { v -> updStops { it.copy(purple = v.toDouble() / 100.0) } },
+    )
+
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp)) {
+        Text(
+            tr("Colour positions (% of required pay)", "颜色锚点（达标价的百分比）"),
+            style = MaterialTheme.typography.labelMedium,
+        )
+        entries.forEach { entry ->
+            var sliderVal by remember(entry.value) { mutableFloatStateOf(entry.value) }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    entry.label + " ${sliderVal.roundToInt()}%",
+                    Modifier.weight(0.42f),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                Slider(
+                    value = sliderVal,
+                    valueRange = 0f..300f,
+                    steps = 59,            // 5 % per step (0, 5, 10 … 300 → 61 values, 60 intervals)
+                    onValueChange = { sliderVal = it },
+                    onValueChangeFinished = { entry.update(sliderVal) },
+                    modifier = Modifier.weight(0.58f),
+                )
+            }
+        }
+        Row {
+            TextButton(onClick = {
+                scope.launch { repo.update { it.copy(colorWheelStops = ColorWheelStops()) } }
+            }) { Text(tr("Reset", "恢复默认")) }
+        }
+        Text(
+            tr(
+                "Each slider sets the ratio at which that colour is pure. The colour blends continuously between stops. " +
+                    "Defaults: 🔴 50 % · 🟡 75 % · 🟢 100 % · 🔵 125 % · 🟣 150 %.",
+                "每个滑块设定该颜色为纯色时对应的达标比值。两个锚点之间颜色连续过渡。" +
+                    "默认：🔴 50% · 🟡 75% · 🟢 100% · 🔵 125% · 🟣 150%。",
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

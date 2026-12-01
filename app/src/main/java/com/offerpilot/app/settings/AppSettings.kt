@@ -2,6 +2,7 @@ package com.offerpilot.app.settings
 
 import com.offerpilot.core.i18n.Lang
 import com.offerpilot.core.model.Verdict
+import com.offerpilot.core.rules.ColorWheelStops
 import com.offerpilot.core.rules.EvaluatorSettings
 
 enum class OverlayPosition { TOP, CENTER }
@@ -63,6 +64,8 @@ data class AppSettings(
     val edgeGlowEnabled: Boolean = true,
     /** Colour-wheel mode: the glow / pill colour mixes continuously between the tier colours by how good the offer is. */
     val colorWheelEnabled: Boolean = false,
+    /** Ratio anchors for the five colour-wheel stops: red, yellow, green, blue, purple. */
+    val colorWheelStops: ColorWheelStops = ColorWheelStops(),
     /** When nodes don't contain the offer (Uber hides the popup), recognize it via accessibility screenshot + on-device OCR. */
     val ocrEnabled: Boolean = true,
     val overlayPosition: OverlayPosition = OverlayPosition.TOP,

@@ -591,18 +591,67 @@ class Debug1127Test {
 }
 
 class ColorWheelTest {
-    private fun pos(r: Double?) = com.offerpilot.core.rules.ColorWheel.position(r, 1.2, 1.5)
-    @Test fun pure_colours_sit_where_each_tier_starts() {
-        assertEquals(0.0, pos(0.3)); assertEquals(0.0, pos(0.5))
-        assertEquals(1.0, pos(1.0)); assertEquals(2.0, pos(1.2)); assertEquals(3.0, pos(1.5)); assertEquals(4.0, pos(2.0)); assertEquals(4.0, pos(4.0))
+    // Legacy overload kept for backward-compat — still tested here.
+    @Suppress("DEPRECATION")
+    private fun posLegacy(r: Double?) = com.offerpilot.core.rules.ColorWheel.position(r, 1.2, 1.5)
+
+    // New API with explicit ColorWheelStops.
+    private val defaultStops = com.offerpilot.core.rules.ColorWheelStops() // 0.5/0.75/1.0/1.25/1.5
+    private fun pos(r: Double?) = com.offerpilot.core.rules.ColorWheel.position(r, defaultStops)
+
+    @Test fun pure_colours_new_defaults() {
+        // Below red anchor → clamps to 0
+        assertEquals(0.0, pos(0.0))
+        assertEquals(0.0, pos(0.5))
+        // Yellow anchor
+        assertEquals(1.0, pos(0.75)!!, 1e-9)
+        // Green anchor
+        assertEquals(2.0, pos(1.0)!!, 1e-9)
+        // Blue anchor
+        assertEquals(3.0, pos(1.25)!!, 1e-9)
+        // Purple anchor and beyond → clamps to 4
+        assertEquals(4.0, pos(1.5)!!, 1e-9)
+        assertEquals(4.0, pos(10.0)!!)
     }
-    @Test fun in_between_mixes() {
-        assertEquals(0.5, pos(0.75)!!, 1e-9)   // orange
-        assertEquals(1.5, pos(1.1)!!, 1e-9)    // lime
-        assertEquals(2.5, pos(1.35)!!, 1e-9)   // teal
-        assertEquals(3.5, pos(1.75)!!, 1e-9)   // violet
+
+    @Test fun in_between_mixes_new_defaults() {
+        // 0.5→0.75 midpoint = ratio 0.625 → position 0.5
+        assertEquals(0.5, pos(0.625)!!, 1e-9)
+        // 0.75→1.0 midpoint = ratio 0.875 → position 1.5
+        assertEquals(1.5, pos(0.875)!!, 1e-9)
+        // 1.0→1.25 midpoint = ratio 1.125 → position 2.5
+        assertEquals(2.5, pos(1.125)!!, 1e-9)
+        // 1.25→1.5 midpoint = ratio 1.375 → position 3.5
+        assertEquals(3.5, pos(1.375)!!, 1e-9)
     }
-    @Test fun unknown_has_no_position() { assertEquals(null, pos(null)); assertEquals(null, pos(Double.NaN)) }
-    @Test fun equal_thresholds_do_not_divide_by_zero() =
+
+    @Test fun unknown_has_no_position() {
+        assertEquals(null, pos(null))
+        assertEquals(null, pos(Double.NaN))
+    }
+
+    @Test fun equal_stops_do_not_divide_by_zero() {
+        val stops = com.offerpilot.core.rules.ColorWheelStops(1.0, 1.0, 1.0, 1.0, 1.0)
+        // All stops equal (to - from < 1e-9): part() returns 1.0, so every ratio clamps to position 4.
+        val pos10 = com.offerpilot.core.rules.ColorWheel.position(1.0, stops)
+        val pos05 = com.offerpilot.core.rules.ColorWheel.position(0.5, stops)
+        assert(pos10 != null && pos10.isFinite()) { "should not be null/NaN" }
+        assert(pos05 != null && pos05.isFinite()) { "should not be null/NaN" }
+    }
+
+    // Legacy overload still works (backward compat).
+    @Test fun legacy_overload_pure_colours() {
+        assertEquals(0.0, posLegacy(0.3)); assertEquals(0.0, posLegacy(0.5))
+        assertEquals(1.0, posLegacy(1.0)); assertEquals(2.0, posLegacy(1.2))
+        assertEquals(3.0, posLegacy(1.5)); assertEquals(4.0, posLegacy(2.0)); assertEquals(4.0, posLegacy(4.0))
+    }
+    @Test fun legacy_overload_in_between() {
+        assertEquals(0.5, posLegacy(0.75)!!, 1e-9)
+        assertEquals(1.5, posLegacy(1.1)!!, 1e-9)
+        assertEquals(2.5, posLegacy(1.35)!!, 1e-9)
+        assertEquals(3.5, posLegacy(1.75)!!, 1e-9)
+    }
+    @Suppress("DEPRECATION")
+    @Test fun legacy_equal_thresholds_do_not_divide_by_zero() =
         assertEquals(3.0, com.offerpilot.core.rules.ColorWheel.position(1.2, 1.2, 1.2))
 }

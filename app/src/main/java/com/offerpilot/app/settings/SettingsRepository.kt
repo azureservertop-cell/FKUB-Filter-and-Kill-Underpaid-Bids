@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.offerpilot.core.i18n.Lang
+import com.offerpilot.core.rules.ColorWheelStops
 import com.offerpilot.core.rules.EvaluatorSettings
 import com.offerpilot.core.rules.RuleMode
 import kotlinx.coroutines.flow.Flow
@@ -48,6 +49,11 @@ class SettingsRepository(private val context: Context) {
         val ocr = booleanPreferencesKey("ocr_enabled")
         val glow = booleanPreferencesKey("edge_glow_enabled")
         val colorWheel = booleanPreferencesKey("color_wheel_enabled")
+        val cwRed = doublePreferencesKey("cw_stop_red")
+        val cwYellow = doublePreferencesKey("cw_stop_yellow")
+        val cwGreen = doublePreferencesKey("cw_stop_green")
+        val cwBlue = doublePreferencesKey("cw_stop_blue")
+        val cwPurple = doublePreferencesKey("cw_stop_purple")
         val overlayPos = stringPreferencesKey("overlay_position")
         val overlaySec = intPreferencesKey("overlay_seconds")
         val overlayUntilGone = booleanPreferencesKey("overlay_until_gone")
@@ -134,6 +140,16 @@ class SettingsRepository(private val context: Context) {
             ocrEnabled = this[K.ocr] ?: d.ocrEnabled,
             edgeGlowEnabled = this[K.glow] ?: d.edgeGlowEnabled,
             colorWheelEnabled = this[K.colorWheel] ?: d.colorWheelEnabled,
+            colorWheelStops = run {
+                val def = d.colorWheelStops
+                ColorWheelStops(
+                    red = this[K.cwRed] ?: def.red,
+                    yellow = this[K.cwYellow] ?: def.yellow,
+                    green = this[K.cwGreen] ?: def.green,
+                    blue = this[K.cwBlue] ?: def.blue,
+                    purple = this[K.cwPurple] ?: def.purple,
+                )
+            },
             overlayPosition = this[K.overlayPos]?.let { runCatching { OverlayPosition.valueOf(it) }.getOrNull() } ?: d.overlayPosition,
             overlaySeconds = this[K.overlaySec] ?: d.overlaySeconds,
             overlayUntilGone = this[K.overlayUntilGone] ?: d.overlayUntilGone,
@@ -189,6 +205,11 @@ class SettingsRepository(private val context: Context) {
             p[K.ocr] = n.ocrEnabled
             p[K.glow] = n.edgeGlowEnabled
             p[K.colorWheel] = n.colorWheelEnabled
+            p[K.cwRed] = n.colorWheelStops.red
+            p[K.cwYellow] = n.colorWheelStops.yellow
+            p[K.cwGreen] = n.colorWheelStops.green
+            p[K.cwBlue] = n.colorWheelStops.blue
+            p[K.cwPurple] = n.colorWheelStops.purple
             p[K.overlayPos] = n.overlayPosition.name
             p[K.overlaySec] = n.overlaySeconds
             p[K.overlayUntilGone] = n.overlayUntilGone
