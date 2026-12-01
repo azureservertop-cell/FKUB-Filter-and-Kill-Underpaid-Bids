@@ -117,8 +117,8 @@ fun HomeScreen(s: AppSettings, repo: SettingsRepository, modifier: Modifier) {
             )
             SwitchRow(
                 tr("Colour wheel", "色环模式"), s.colorWheelEnabled, { v -> upd { it.copy(colorWheelEnabled = v) } },
-                tr("Instead of four fixed colours, the colour mixes smoothly: red → orange → yellow → lime → green → teal → blue. Pure yellow = exactly your own standard; the further towards blue, the better. Sounds still follow the four tiers.",
-                    "不再只有四种固定颜色，而是连续过渡：红 → 橙 → 黄 → 黄绿 → 绿 → 青 → 蓝。纯黄 = 刚好达到你自己的标准，越偏蓝越值。提示音仍按四个档位。"),
+                tr("Instead of four fixed colours, the colour mixes smoothly: red → orange → yellow → lime → green → teal → blue → purple. Pure yellow = exactly your own standard; the further towards purple, the better. Sounds still follow the four tiers.",
+                    "不再只有四种固定颜色，而是连续过渡：红 → 橙 → 黄 → 黄绿 → 绿 → 青 → 蓝 → 紫。纯黄 = 刚好达到你自己的标准，越偏紫越值。提示音仍按四个档位。"),
             )
             SwitchRow(tr("Top pill (estimated net hourly)", "顶部提示条（预估净时薪）"), s.overlayEnabled, { v -> upd { it.copy(overlayEnabled = v) } })
             SwitchRow(

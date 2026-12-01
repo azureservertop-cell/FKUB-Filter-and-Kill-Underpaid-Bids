@@ -594,12 +594,13 @@ class ColorWheelTest {
     private fun pos(r: Double?) = com.offerpilot.core.rules.ColorWheel.position(r, 1.2, 1.5)
     @Test fun pure_colours_sit_where_each_tier_starts() {
         assertEquals(0.0, pos(0.3)); assertEquals(0.0, pos(0.5))
-        assertEquals(1.0, pos(1.0)); assertEquals(2.0, pos(1.2)); assertEquals(3.0, pos(1.5)); assertEquals(3.0, pos(4.0))
+        assertEquals(1.0, pos(1.0)); assertEquals(2.0, pos(1.2)); assertEquals(3.0, pos(1.5)); assertEquals(4.0, pos(2.0)); assertEquals(4.0, pos(4.0))
     }
     @Test fun in_between_mixes() {
         assertEquals(0.5, pos(0.75)!!, 1e-9)   // orange
         assertEquals(1.5, pos(1.1)!!, 1e-9)    // lime
         assertEquals(2.5, pos(1.35)!!, 1e-9)   // teal
+        assertEquals(3.5, pos(1.75)!!, 1e-9)   // violet
     }
     @Test fun unknown_has_no_position() { assertEquals(null, pos(null)); assertEquals(null, pos(Double.NaN)) }
     @Test fun equal_thresholds_do_not_divide_by_zero() =

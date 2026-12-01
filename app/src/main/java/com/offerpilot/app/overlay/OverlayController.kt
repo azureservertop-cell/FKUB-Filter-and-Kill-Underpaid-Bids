@@ -31,7 +31,7 @@ class OverlayController(private val service: AccessibilityService) {
      */
     fun show(
         text: String, verdict: Verdict, position: OverlayPosition, seconds: Int, showText: Boolean = true, showGlow: Boolean = true,
-        /** Colour-wheel mode: position on red (0) → yellow (1) → green (2) → blue (3); null = the tier's fixed colour. */
+        /** Colour-wheel mode: position on red (0) → yellow (1) → green (2) → blue (3) → purple (4); null = the tier's fixed colour. */
         wheel: Double? = null,
     ) {
         main.post {
@@ -237,15 +237,18 @@ class OverlayController(private val service: AccessibilityService) {
      */
     private fun colorFor(v: Verdict, wheel: Double?): Int {
         if (wheel == null || v == Verdict.UNKNOWN) return colorFor(v)
-        val stops = listOf(Verdict.LOSS, Verdict.MIN_WAGE, Verdict.GOOD, Verdict.GREAT).map { colorFor(it) }
-        val p = wheel.coerceIn(0.0, 3.0)
-        val i = p.toInt().coerceAtMost(2)
+        val stops = listOf(Verdict.LOSS, Verdict.MIN_WAGE, Verdict.GOOD, Verdict.GREAT).map { colorFor(it) } + WHEEL_PURPLE
+        val p = wheel.coerceIn(0.0, 4.0)
+        val i = p.toInt().coerceAtMost(3)
         val t = (p - i).toFloat()
         val a = FloatArray(3).also { Color.colorToHSV(stops[i], it) }
         val b = FloatArray(3).also { Color.colorToHSV(stops[i + 1], it) }
         val hsv = floatArrayOf(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t)
         return Color.HSVToColor(Color.alpha(stops[i]), hsv)
     }
+
+    /** Colour-wheel mode only: far above the "must take" threshold. */
+    private val WHEEL_PURPLE = Color.parseColor("#E68E24AA")
 
     private fun colorFor(v: Verdict) = when (v) {
         Verdict.GREAT -> Color.parseColor("#E61E88E5")
