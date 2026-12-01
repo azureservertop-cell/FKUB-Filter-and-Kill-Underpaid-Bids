@@ -51,6 +51,8 @@ git push origin v1.0.0
 
 Or without git: GitHub → Actions → **Android CI** → **Run workflow** → type `v1.0.0` in the version box → Run. The tag is created for you.
 
+Before releasing, write what changed in `docs/release-notes/<version>.md` (for example `docs/release-notes/v1.0.1.md`, English and Chinese) and push it; CI puts that text at the top of the release page. 发布前把更新内容写进 `docs/release-notes/<版本号>.md` 并推送，CI 会把它放在发布页开头。
+
 CI builds, signs and publishes **FKUB v1.0.0**. If the secrets are missing the job fails with a clear error and nothing is published.
 
 Phones that have the debug build must uninstall it once before installing a release build (different signing keys). After that, every release installs over the previous one.
