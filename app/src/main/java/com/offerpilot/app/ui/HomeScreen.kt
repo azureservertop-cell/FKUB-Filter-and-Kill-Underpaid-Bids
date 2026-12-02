@@ -58,25 +58,15 @@ fun HomeScreen(s: AppSettings, repo: SettingsRepository, modifier: Modifier) {
     Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("FKUB", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
-            Lang.entries.forEach { l ->
-                val selected = s.language == l
-                if (selected) {
-                    Button(onClick = {}, contentPadding = PaddingValues(horizontal = 12.dp)) { Text(l.nativeName) }
-                } else {
-                    TextButton(onClick = { upd { it.copy(language = l) } }) { Text(l.nativeName) }
-                }
-            }
-            listOf(
-                ThemeMode.SYSTEM to "⚙",
-                ThemeMode.LIGHT  to "☀",
-                ThemeMode.DARK   to "🌙",
-            ).forEach { (mode, glyph) ->
-                if (s.themeMode == mode) {
-                    Button(onClick = {}, contentPadding = PaddingValues(horizontal = 10.dp)) { Text(glyph) }
-                } else {
-                    TextButton(onClick = { upd { it.copy(themeMode = mode) } }) { Text(glyph) }
-                }
-            }
+            SlideToggle(
+                options = listOf(Lang.EN to "EN", Lang.ZH to "中文"),
+                selected = s.language, onSelect = { l -> upd { it.copy(language = l) } }, segmentWidth = 46.dp,
+            )
+            SlideToggle(
+                options = listOf(ThemeMode.LIGHT to "☀", ThemeMode.SYSTEM to "⚙", ThemeMode.DARK to "🌙"),
+                selected = s.themeMode, onSelect = { m -> upd { it.copy(themeMode = m) } }, segmentWidth = 36.dp,
+                modifier = Modifier.padding(start = 8.dp),
+            )
         }
         Text(tr("Filter & Kill Underpaid Bids · you decide what an offer is worth", "Filter & Kill Underpaid Bids · 筛掉低价单，报价好坏司机说了算"), style = MaterialTheme.typography.bodySmall)
         Text(tr("Recognition and advice only. It never accepts or rejects offers for you.", "只做识别与建议，不会替你接单或拒单。"), style = MaterialTheme.typography.bodySmall)
