@@ -88,9 +88,10 @@ fun NumberField(
 private fun fmt(v: Double): String = if (v == Math.floor(v)) v.toLong().toString() else v.toString()
 
 fun verdictColor(v: Verdict): Color = when (v) {
-    Verdict.GREAT -> Color(0xFF1565C0)
-    Verdict.GOOD -> Color(0xFF2E7D32)
-    Verdict.MIN_WAGE -> Color(0xFFF9A825)
-    Verdict.LOSS -> Color(0xFFC62828)
+    Verdict.TERRIBLE -> Color(0xFFC62828) // red
+    Verdict.GREAT -> Color(0xFF6A1B9A)    // purple
+    Verdict.GOOD -> Color(0xFF1565C0)     // blue
+    Verdict.MIN_WAGE -> Color(0xFF2E7D32) // green
+    Verdict.LOSS -> Color(0xFFF9A825)     // yellow
     Verdict.UNKNOWN -> Color(0xFF616161)
 }

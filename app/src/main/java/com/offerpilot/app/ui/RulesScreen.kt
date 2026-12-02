@@ -85,12 +85,12 @@ fun RulesScreen(s: AppSettings, repo: SettingsRepository, modifier: Modifier) {
                 Text(tr("Required pay = max(km × ${OfferMessages.money(e.minPerKm)}, min × ${OfferMessages.money(e.minPerMinute)})", "达标价 = max(公里 × ${OfferMessages.money(e.minPerKm)}, 分钟 × ${OfferMessages.money(e.minPerMinute)})"), style = MaterialTheme.typography.bodyMedium)
             }
             Text(
-                tr("Ratio = tip-free pay ÷ required pay\n🔴 < 1: below target   🟡 1 ~ ${fmt(e.goodRatio)}: meets target ($", "比值 = 不含小费价 ÷ 达标价\n🔴 < 1：不达标　🟡 1 ~ ${fmt(e.goodRatio)}：刚好达标（$") + fmt(e.targetNetHourly) + tr("/h + vehicle cost)\n🟢 ${fmt(e.goodRatio)} ~ ${fmt(e.greatRatio)}: good pay   🔵 ≥ ${fmt(e.greatRatio)}: must take", "/h + 车辆成本）\n🟢 ${fmt(e.goodRatio)} ~ ${fmt(e.greatRatio)}：比较赚　🔵 ≥ ${fmt(e.greatRatio)}：无脑接"),
+                tr("Ratio = tip-free pay ÷ required pay\n🔴 < ${fmt(e.terribleRatio)}: far below target   🟡 ${fmt(e.terribleRatio)} ~ 1: below target\n🟢 1 ~ ${fmt(e.goodRatio)}: meets target ($", "比值 = 不含小费价 ÷ 达标价\n🔴 < ${fmt(e.terribleRatio)}：远不达标　🟡 ${fmt(e.terribleRatio)} ~ 1：不达标\n🟢 1 ~ ${fmt(e.goodRatio)}：刚好达标（$") + fmt(e.targetNetHourly) + tr("/h + vehicle cost)\n🔵 ${fmt(e.goodRatio)} ~ ${fmt(e.greatRatio)}: good pay   🟣 ≥ ${fmt(e.greatRatio)}: must take", "/h + 车辆成本）\n🔵 ${fmt(e.goodRatio)} ~ ${fmt(e.greatRatio)}：比较赚　🟣 ≥ ${fmt(e.greatRatio)}：无脑接"),
                 style = MaterialTheme.typography.bodySmall,
             )
             Text(tr("Minimum price Uber has to show (tip included) to reach each tier:", "下表是 Uber 至少要显示多少钱（含小费）才进入该档："), style = MaterialTheme.typography.bodySmall)
             Row(Modifier.fillMaxWidth()) {
-                listOf(tr("Time / distance", "时间 / 距离"), tr("🟡 from", "🟡 起"), tr("🟢 from", "🟢 起"), tr("🔵 from", "🔵 起")).forEach { Text(it, Modifier.weight(1f), fontWeight = FontWeight.Bold) }
+                listOf(tr("Time / distance", "时间 / 距离"), tr("🟢 from", "🟢 起"), tr("🔵 from", "🔵 起"), tr("🟣 from", "🟣 起")).forEach { Text(it, Modifier.weight(1f), fontWeight = FontWeight.Bold) }
             }
             EXAMPLES.forEach { (min, km) ->
                 Row(Modifier.fillMaxWidth()) {
@@ -103,9 +103,10 @@ fun RulesScreen(s: AppSettings, repo: SettingsRepository, modifier: Modifier) {
         }
 
         Section(tr("Tier thresholds (adjustable)", "档位阈值（可手动调整）")) {
-            Text(tr("Ratio 1.0 means exactly $", "比值 1.0 正好是不含小费时净赚 $") + fmt(e.targetNetHourly) + tr("/h net without tips: the start of yellow.", "/h，这是黄色的起点。"), style = MaterialTheme.typography.bodySmall)
-            NumberField(tr("🟢 Green starts at ratio", "🟢 绿色起点倍率"), e.goodRatio, { v -> upd { it.copy(goodRatio = v) } }, valid = { it >= 1.0 && it <= e.greatRatio })
-            NumberField(tr("🔵 Blue (must take) starts at ratio", "🔵 蓝色起点倍率（无脑接）"), e.greatRatio, { v -> upd { it.copy(greatRatio = v) } }, valid = { it >= e.goodRatio })
+            Text(tr("Ratio 1.0 means exactly $", "比值 1.0 正好是不含小费时净赚 $") + fmt(e.targetNetHourly) + tr("/h net without tips: the start of green.", "/h，这是绿色的起点。"), style = MaterialTheme.typography.bodySmall)
+            NumberField(tr("🔴 Red (far below target) below ratio", "🔴 红色（远不达标）的上限倍率"), e.terribleRatio, { v -> upd { it.copy(terribleRatio = v) } }, valid = { it in 0.0..1.0 })
+            NumberField(tr("🔵 Blue starts at ratio", "🔵 蓝色起点倍率"), e.goodRatio, { v -> upd { it.copy(goodRatio = v) } }, valid = { it >= 1.0 && it <= e.greatRatio })
+            NumberField(tr("🟣 Purple (must take) starts at ratio", "🟣 紫色起点倍率（无脑接）"), e.greatRatio, { v -> upd { it.copy(greatRatio = v) } }, valid = { it >= e.goodRatio })
         }
 
         Section(tr("Advanced: simple rule mode", "高级：简单规则模式")) {

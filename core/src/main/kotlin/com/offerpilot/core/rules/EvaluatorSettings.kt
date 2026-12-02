@@ -36,9 +36,11 @@ data class EvaluatorSettings(
      * so only shown price × this share is judged. Default 0.85 (about a 15–18% tip). 1 means no deduction.
      */
     val tipFreeShare: Double = 0.85,
-    /** ratio ≥ 1 is yellow (meets target); ≥ this value is green (pays well). */
+    /** ratio < this value is red (far below target / TERRIBLE). Default 0.5 = only 50% of required pay. */
+    val terribleRatio: Double = 0.5,
+    /** ratio ≥ 1 is green (meets target); ≥ this value is blue (pays well). */
     val goodRatio: Double = 1.2,
-    /** ratio ≥ this value is blue (must-take). */
+    /** ratio ≥ this value is purple (must-take). */
     val greatRatio: Double = 1.5,
     val fuelLitersPer100Km: Double = 10.0,
     val fuelPricePerLiter: Double = 1.36,

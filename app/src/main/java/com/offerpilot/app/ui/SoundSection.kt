@@ -39,17 +39,18 @@ import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
 private fun tierTitle(v: Verdict, lang: Lang) = when (v) {
-    Verdict.GREAT -> "🔵 "
-    Verdict.GOOD -> "🟢 "
-    Verdict.MIN_WAGE -> "🟡 "
-    Verdict.LOSS -> "🔴 "
+    Verdict.GREAT -> "🟣 "
+    Verdict.GOOD -> "🔵 "
+    Verdict.MIN_WAGE -> "🟢 "
+    Verdict.LOSS -> "🟡 "
+    Verdict.TERRIBLE -> "🔴 "
     Verdict.UNKNOWN -> ""
 } + v.label(lang)
 
 private fun builtinName(v: Verdict, lang: Lang) = when (v) {
     Verdict.GREAT -> lang.t("Built-in: air horn", "内置：气笛嘟嘟嘟")
     Verdict.GOOD -> lang.t("Built-in: coin", "内置：金币")
-    Verdict.MIN_WAGE -> lang.t("Built-in: “Ready”", "内置：“Ready”")
+    Verdict.MIN_WAGE -> lang.t("Built-in: "Ready"", "内置："Ready"")
     Verdict.LOSS -> lang.t("Built-in: wet fart", "内置：拉稀")
     else -> lang.t("No built-in sound; pick a file", "无内置音效，可选择文件")
 }

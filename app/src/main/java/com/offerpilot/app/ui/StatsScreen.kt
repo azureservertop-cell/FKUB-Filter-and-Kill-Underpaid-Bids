@@ -165,7 +165,7 @@ private fun WeeklySummary(all: List<OfferRecord>, settings: AppSettings) {
         val lastStart = cal.timeInMillis
         fun share(rs: List<OfferRecord>): Pair<Int, Int> {
             val s = OfferStats.compute(rs, settings.evaluator) { 0 }
-            return (s.countByVerdict[Verdict.LOSS] ?: 0) to s.total
+            return ((s.countByVerdict[Verdict.LOSS] ?: 0) + (s.countByVerdict[Verdict.TERRIBLE] ?: 0)) to s.total
         }
         share(all.filter { it.timeMs >= thisStart }) to share(all.filter { it.timeMs in lastStart until thisStart })
     }
@@ -180,7 +180,7 @@ private fun WeeklySummary(all: List<OfferRecord>, settings: AppSettings) {
                     tr("$pct% of this week's offers were below your own standard (${thisWeek.first} of ${thisWeek.second}).",
                         "本周 $pct% 的订单低于你自己设定的标准（${thisWeek.second} 单中有 ${thisWeek.first} 单）。"),
                     style = MaterialTheme.typography.titleMedium,
-                    color = if (pct >= 50) verdictColor(Verdict.LOSS) else MaterialTheme.colorScheme.onSurface,
+                    color = if (pct >= 50) verdictColor(Verdict.TERRIBLE) else MaterialTheme.colorScheme.onSurface,
                 )
             }
             if (lastWeek.second > 0) {
@@ -199,7 +199,7 @@ private fun WeeklySummary(all: List<OfferRecord>, settings: AppSettings) {
 
 @Composable
 private fun Summary(s: OfferStatsSummary) {
-    val bad = s.countByVerdict[Verdict.LOSS] ?: 0
+    val bad = (s.countByVerdict[Verdict.LOSS] ?: 0) + (s.countByVerdict[Verdict.TERRIBLE] ?: 0)
     val pct = if (s.total > 0) bad * 100 / s.total else 0
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(

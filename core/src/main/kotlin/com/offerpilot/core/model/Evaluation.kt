@@ -3,17 +3,19 @@ package com.offerpilot.core.model
 import com.offerpilot.core.i18n.Lang
 
 /**
- * Verdict: four tiers (edge glow colour) + unknown.
+ * Verdict: five tiers (edge glow colour) + unknown.
  *  (ratio = tip-free pay ÷ required pay, required pay = vehicle cost + target net hourly × hours)
- *  - LOSS red: ratio < 1, tip-free pay doesn't cover target net hourly + vehicle cost
- *  - MIN_WAGE yellow: 1 ≤ ratio < goodRatio, just meets the target
- *  - GOOD green: goodRatio ≤ ratio < greatRatio, pays well
- *  - GREAT blue: ratio ≥ greatRatio, must-take
+ *  - TERRIBLE red:    ratio < terribleRatio, far below target
+ *  - LOSS yellow:     terribleRatio ≤ ratio < 1, below target
+ *  - MIN_WAGE green:  1 ≤ ratio < goodRatio, just meets the target
+ *  - GOOD blue:       goodRatio ≤ ratio < greatRatio, pays well
+ *  - GREAT purple:    ratio ≥ greatRatio, must-take
  */
 enum class Verdict(
     private val labelEn: String,
     private val labelZh: String,
 ) {
+    TERRIBLE("Far below target", "远不达标"),
     LOSS("Below target", "不达标"),
     MIN_WAGE("Meets target", "刚好达标"),
     GOOD("Good pay", "比较赚"),

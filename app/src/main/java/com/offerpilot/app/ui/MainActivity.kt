@@ -10,12 +10,15 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.foundation.isSystemInDarkTheme
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -24,6 +27,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.offerpilot.app.OfferPilotApp
 import com.offerpilot.app.fuel.FuelPriceUpdater
 import com.offerpilot.app.settings.AppSettings
+import com.offerpilot.app.settings.ThemeMode
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -31,9 +35,15 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
         val repo = (application as OfferPilotApp).settings
         setContent {
-            MaterialTheme {
-                val loaded by repo.settings.collectAsStateWithLifecycle<AppSettings?>(initialValue = null)
-                val settings = loaded ?: return@MaterialTheme // wait for saved settings so the consent page doesn't flash
+            val loaded by repo.settings.collectAsStateWithLifecycle<AppSettings?>(initialValue = null)
+            val settings = loaded ?: return@setContent // wait for saved settings so the consent page doesn't flash
+            val systemDark = isSystemInDarkTheme()
+            val useDark = when (settings.themeMode) {
+                ThemeMode.DARK -> true
+                ThemeMode.LIGHT -> false
+                ThemeMode.SYSTEM -> systemDark
+            }
+            MaterialTheme(colorScheme = if (useDark) darkColorScheme() else lightColorScheme()) {
                 val scope = rememberCoroutineScope()
                 CompositionLocalProvider(LocalLang provides settings.language) {
                     if (!settings.consentAccepted) {

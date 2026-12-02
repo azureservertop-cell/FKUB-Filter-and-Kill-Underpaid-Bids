@@ -25,6 +25,7 @@ class SettingsRepository(private val context: Context) {
         val perKm = doublePreferencesKey("min_per_km")
         val perMin = doublePreferencesKey("min_per_minute")
         val minOrder = doublePreferencesKey("min_order_amount")
+        val terribleRatio = doublePreferencesKey("terrible_ratio")
         val goodRatio = doublePreferencesKey("good_ratio")
         val greatRatio = doublePreferencesKey("great_ratio_v2") // v2: default changed to 1.5; ignore the 1.8 stored by older builds
         val tipFree = doublePreferencesKey("tip_free_share_v2") // v2: default changed to 85%; ignore the 80% stored by older builds
@@ -69,6 +70,7 @@ class SettingsRepository(private val context: Context) {
         val consent = booleanPreferencesKey("consent_v1")
         val rulesConfirmed = booleanPreferencesKey("rules_confirmed")
         val targets = stringPreferencesKey("target_packages")
+        val themeMode = stringPreferencesKey("theme_mode")
         val language = stringPreferencesKey("language")
         val fuelMode = stringPreferencesKey("fuel_mode")
         val fuelRegion = stringPreferencesKey("fuel_region")
@@ -91,6 +93,7 @@ class SettingsRepository(private val context: Context) {
                 minPerKm = this[K.perKm] ?: e.minPerKm,
                 minPerMinute = this[K.perMin] ?: e.minPerMinute,
                 minOrderAmount = this[K.minOrder] ?: e.minOrderAmount,
+                terribleRatio = this[K.terribleRatio] ?: e.terribleRatio,
                 goodRatio = this[K.goodRatio] ?: e.goodRatio,
                 greatRatio = this[K.greatRatio] ?: e.greatRatio,
                 tipFreeShare = this[K.tipFree] ?: e.tipFreeShare,
@@ -110,6 +113,7 @@ class SettingsRepository(private val context: Context) {
                     .let { if (it == 1.5 && this[K.shopPerItemSeen] != true) e.shopMinutesPerItem else it },
                 shopCountUnits = this[K.shopUnits] ?: e.shopCountUnits,
             ),
+            themeMode = this[K.themeMode]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: d.themeMode,
             language = this[K.language]?.let { runCatching { Lang.valueOf(it) }.getOrNull() } ?: d.language,
             fuel = FuelSettings(
                 mode = this[K.fuelMode]?.let { runCatching { FuelPriceMode.valueOf(it) }.getOrNull() } ?: d.fuel.mode,
@@ -176,6 +180,7 @@ class SettingsRepository(private val context: Context) {
             p[K.perKm] = e.minPerKm
             p[K.perMin] = e.minPerMinute
             p[K.minOrder] = e.minOrderAmount
+            p[K.terribleRatio] = e.terribleRatio
             p[K.goodRatio] = e.goodRatio
             p[K.greatRatio] = e.greatRatio
             p[K.tipFree] = e.tipFreeShare
@@ -225,6 +230,7 @@ class SettingsRepository(private val context: Context) {
             p[K.consent] = n.consentAccepted
             p[K.rulesConfirmed] = n.rulesConfirmed
             p[K.targets] = n.targetPackages.joinToString(",")
+            p[K.themeMode] = n.themeMode.name
             p[K.language] = n.language.name
             p[K.fuelMode] = n.fuel.mode.name
             p[K.fuelRegion] = n.fuel.region

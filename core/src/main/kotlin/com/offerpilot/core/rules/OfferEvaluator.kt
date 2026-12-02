@@ -98,8 +98,9 @@ class OfferEvaluator(private val settings: EvaluatorSettings = EvaluatorSettings
         val belowMin = settings.minOrderAmount > 0 && payout < settings.minOrderAmount
 
         val verdict = when {
-            belowMin -> Verdict.LOSS
-            ratio + 1e-9 < 1.0 -> Verdict.LOSS          // tip-free pay doesn't cover target net hourly + vehicle cost: red
+            belowMin -> Verdict.TERRIBLE
+            ratio + 1e-9 < settings.terribleRatio -> Verdict.TERRIBLE  // far below target: red
+            ratio + 1e-9 < 1.0 -> Verdict.LOSS                          // below target: yellow
             ratio < settings.goodRatio -> Verdict.MIN_WAGE
             ratio < settings.greatRatio -> Verdict.GOOD
             else -> Verdict.GREAT

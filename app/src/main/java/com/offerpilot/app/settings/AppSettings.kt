@@ -9,6 +9,8 @@ enum class OverlayPosition { TOP, CENTER }
 
 enum class FuelPriceMode { AUTO, MANUAL }
 
+enum class ThemeMode { SYSTEM, LIGHT, DARK }
+
 /**
  * Fuel price source. In [FuelPriceMode.AUTO] (default) the price is fetched from public regional averages
  * and written into the evaluator's fuel price; in MANUAL the user types it and the app makes no network requests.
@@ -28,7 +30,7 @@ data class FuelSettings(
 )
 
 /**
- * Sound settings for one tier. A null [customPath] uses the built-in sound (yellow has none).
+ * Sound settings for one tier. A null [customPath] uses the built-in sound (green has none; red has none by default).
  * Custom files are copied into app-private storage and their path is stored here.
  */
 data class TierSound(
@@ -37,13 +39,14 @@ data class TierSound(
     val customPath: String? = null,
 )
 
-val SOUND_TIERS = listOf(Verdict.GREAT, Verdict.GOOD, Verdict.MIN_WAGE, Verdict.LOSS)
+val SOUND_TIERS = listOf(Verdict.GREAT, Verdict.GOOD, Verdict.MIN_WAGE, Verdict.LOSS, Verdict.TERRIBLE)
 
 val DEFAULT_TIER_SOUNDS: Map<Verdict, TierSound> = mapOf(
     Verdict.GREAT to TierSound(),
     Verdict.GOOD to TierSound(),
     Verdict.MIN_WAGE to TierSound(),
     Verdict.LOSS to TierSound(),
+    Verdict.TERRIBLE to TierSound(enabled = false),   // no built-in sound; user can assign a custom file
 )
 
 /** All user settings (persisted locally in DataStore). */
@@ -51,16 +54,18 @@ data class AppSettings(
     val evaluator: EvaluatorSettings = EvaluatorSettings(),
     /** App and overlay language. English by default. */
     val language: Lang = Lang.EN,
+    /** Light / dark / follow system (default). */
+    val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val fuel: FuelSettings = FuelSettings(),
     /** Master switch: when paused the service stays connected but doesn't recognize or alert. */
     val monitoringEnabled: Boolean = true,
-    /** Master switch for tier sounds: blue air horn, green coin, yellow none, red fart. */
+    /** Master switch for tier sounds: purple air horn, blue coin, green none, yellow fart. */
     val soundEnabled: Boolean = true,
     /** Per-tier sound settings (custom file, volume, on/off). */
     val tierSounds: Map<Verdict, TierSound> = DEFAULT_TIER_SOUNDS,
     val vibrationEnabled: Boolean = true,
     val overlayEnabled: Boolean = true,
-    /** Screen edge glow (blue / green / yellow / red). */
+    /** Screen edge glow (purple / blue / green / yellow). */
     val edgeGlowEnabled: Boolean = true,
     /** Colour-wheel mode: the glow / pill colour mixes continuously between the tier colours by how good the offer is. */
     val colorWheelEnabled: Boolean = false,

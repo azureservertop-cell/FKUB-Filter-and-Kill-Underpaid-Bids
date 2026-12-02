@@ -33,6 +33,7 @@ import com.offerpilot.app.accessibility.MonitorState
 import com.offerpilot.app.settings.AppSettings
 import com.offerpilot.app.settings.OverlayPosition
 import com.offerpilot.app.settings.SettingsRepository
+import com.offerpilot.app.settings.ThemeMode
 import com.offerpilot.core.i18n.Lang
 import com.offerpilot.core.rules.ColorWheelStops
 import kotlinx.coroutines.launch
@@ -57,6 +58,17 @@ fun HomeScreen(s: AppSettings, repo: SettingsRepository, modifier: Modifier) {
                     Button(onClick = {}, contentPadding = PaddingValues(horizontal = 12.dp)) { Text(l.nativeName) }
                 } else {
                     TextButton(onClick = { upd { it.copy(language = l) } }) { Text(l.nativeName) }
+                }
+            }
+            listOf(
+                ThemeMode.SYSTEM to "⚙",
+                ThemeMode.LIGHT  to "☀",
+                ThemeMode.DARK   to "🌙",
+            ).forEach { (mode, glyph) ->
+                if (s.themeMode == mode) {
+                    Button(onClick = {}, contentPadding = PaddingValues(horizontal = 10.dp)) { Text(glyph) }
+                } else {
+                    TextButton(onClick = { upd { it.copy(themeMode = mode) } }) { Text(glyph) }
                 }
             }
         }

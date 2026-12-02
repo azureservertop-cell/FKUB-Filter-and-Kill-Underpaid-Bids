@@ -74,7 +74,7 @@ data class OfferStatsSummary(
                 medianPrice = OfferStats.median(js.map { it.record.price }),
                 medianPricePerKm = OfferStats.median(js.map { it.record.price / it.record.km }),
                 medianNetHourly = OfferStats.median(js.map { it.netHourly }),
-                meetsStandardShare = js.count { it.verdict != Verdict.LOSS }.toDouble() / js.size,
+                meetsStandardShare = js.count { it.verdict != Verdict.LOSS && it.verdict != Verdict.TERRIBLE }.toDouble() / js.size,
             )
         }.toMap()
 
@@ -86,7 +86,7 @@ data class OfferStatsSummary(
  * thresholds or costs updates the whole history. Records are judged as fresh, complete, high-confidence offers.
  */
 object OfferStats {
-    val TIERS = listOf(Verdict.GREAT, Verdict.GOOD, Verdict.MIN_WAGE, Verdict.LOSS)
+    val TIERS = listOf(Verdict.GREAT, Verdict.GOOD, Verdict.MIN_WAGE, Verdict.LOSS, Verdict.TERRIBLE)
 
     fun compute(records: List<OfferRecord>, settings: EvaluatorSettings, hourOf: (Long) -> Int): OfferStatsSummary {
         val ev = OfferEvaluator(settings)

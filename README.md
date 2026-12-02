@@ -102,23 +102,24 @@ vehicle cost / km = (L/100km × fuel price + maintenance per 100 km) / 100
 required pay      = km × vehicle cost/km + hours × target net hourly
 ratio             = tip-free pay / required pay
 
-🔴 red    below target : ratio < 1
-🟡 yellow meets target : 1 ≤ ratio < 1.2, i.e. your target net hourly even with no tip
-🟢 green  good pay     : 1.2 ≤ ratio < 1.5
-🔵 blue   must take    : ratio ≥ 1.5
+🔴 red    far below target : ratio < 0.5 (adjustable)
+🟡 yellow below target     : 0.5 ≤ ratio < 1
+🟢 green  meets target     : 1 ≤ ratio < 1.2, i.e. your target net hourly even with no tip
+🔵 blue   good pay         : 1.2 ≤ ratio < 1.5
+🟣 purple must take        : ratio ≥ 1.5
 missing / ambiguous / implausible / low confidence / stale → unknown (no glow, grey pill)
 ```
 
-85%, 1.2 and 1.5 are all adjustable. FKUB has no shared or "recommended" standard: the starting numbers are examples, the app asks you to enter your own, and each driver decides by their own numbers. The Rules tab also lists, for your car, the minimum price Uber has to show for each tier at different times and distances.
+85%, 0.5, 1.2 and 1.5 are all adjustable. FKUB has no shared or "recommended" standard: the starting numbers are examples, the app asks you to enter your own, and each driver decides by their own numbers. The Rules tab also lists, for your car, the minimum price Uber has to show for each tier at different times and distances.
 
 Example numbers, not a recommendation, without the 2-min waiting time (10 L/100 km, $1.36/L, $10/100 km maintenance → $0.236/km; $17.95/h → $0.299/min; 85% tip-free):
 
 | Offer | Shown · distance · time | Tip-free | Required | Ratio | Est. net hourly | Verdict |
 |---|---|---|---|---|---|---|
-| A | $9 · 29.92 km · 42 min | $7.65 | $19.63 | 0.39 | $0.84/h | 🔴 below target |
-| B | $33.01 · 40.99 km · 63 min | $28.06 | $28.52 | 0.98 | $17.51/h | 🔴 below target (short by $0.46) |
-| C | $7 · 3 km · 10 min | $5.95 | $3.70 | 1.61 | $31.45/h | 🔵 must take |
-| Real | $5.50 · 1.3 km · 15 min | $4.68 | $4.79 | 0.98 | $17.47/h | 🔴 below target (short by $0.12) |
+| A | $9 · 29.92 km · 42 min | $7.65 | $19.63 | 0.39 | $0.84/h | 🔴 far below target |
+| B | $33.01 · 40.99 km · 63 min | $28.06 | $28.52 | 0.98 | $17.51/h | 🟡 below target (short by $0.46) |
+| C | $7 · 3 km · 10 min | $5.95 | $3.70 | 1.61 | $31.45/h | 🟣 must take |
+| Real | $5.50 · 1.3 km · 15 min | $4.68 | $4.79 | 0.98 | $17.47/h | 🟡 below target (short by $0.12) |
 
 Under **Advanced** you can switch to the simple rule from the original spec, `max(km × $0.80, min × $0.50)` (also applied to the tip-free pay).
 
@@ -134,16 +135,17 @@ These are your personal filter rules, not Uber's pay standard. Minimum-earnings 
 
 | Tier | Edge glow | Sound (built-in) | Vibration |
 |---|---|---|---|
-| 🔵 must take | blue | meme air horn | three pulses |
-| 🟢 good pay | green | coin | one pulse |
-| 🟡 meets target | yellow | a voice saying "Ready" | two pulses |
-| 🔴 below target | red | wet fart | one long |
+| 🟣 must take | purple | meme air horn | three pulses |
+| 🔵 good pay | blue | coin | one pulse |
+| 🟢 meets target | green | a voice saying "Ready" | two pulses |
+| 🟡 below target | yellow | wet fart | one long |
+| 🔴 far below target | red | none (off by default; assign your own file) | one long |
 
 The pill shows only the estimated net hourly, e.g. `Net $17/h`. Each tier's sound can be turned off, given its own volume, previewed or replaced with your own audio file. Built-in clips come from free asset packs, see [SOUND_CREDITS.md](SOUND_CREDITS.md).
 
 ## App tabs
 
-- **Status**: language, app to watch (picked from your installed apps), OCR reading area (e.g. only the lower part of the screen, shown on the real screen while you adjust it), service state, last recognition, vibration / glow / pill / OCR / debug switches, sounds.
+- **Status**: language, theme (☀ light / 🌙 dark / ⚙ follow system), app to watch (picked from your installed apps), OCR reading area (e.g. only the lower part of the screen, shown on the real screen while you adjust it), service state, last recognition, vibration / glow / pill / OCR / debug switches, sounds.
 - **Rules**: car costs, target earnings, tier thresholds, price table, simple-rule mode.
 - **Stats**: a log of every offer FKUB read (time, shown price, km, minutes, whether it was an Accept or Match offer, and a Shop order's item counts), re-judged with your current rules: this week's share of offers below your own standard (vs last week), Accept vs Match comparison (count, median price, $/km, net hourly and share meeting your standard for direct offers vs Trip Radar offers), tier split, price vs distance scatter, net-hourly histogram, offers by hour of day and a recent list, for today / 7 days / 30 days / all. Logging is on by default and can be switched off, cleared or exported as CSV.
 - **Mock**: test the rules without Uber (spec cases A/B/C) or paste screen text to test the adapter; previews the real overlay when the service is on.

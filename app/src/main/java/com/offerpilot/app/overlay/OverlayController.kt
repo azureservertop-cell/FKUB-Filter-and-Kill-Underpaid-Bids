@@ -237,9 +237,9 @@ class OverlayController(private val service: AccessibilityService) {
      */
     private fun colorFor(v: Verdict, wheel: Double?): Int {
         if (wheel == null || v == Verdict.UNKNOWN) return colorFor(v)
-        val stops = listOf(Verdict.LOSS, Verdict.MIN_WAGE, Verdict.GOOD, Verdict.GREAT).map { colorFor(it) } + WHEEL_PURPLE
-        val p = wheel.coerceIn(0.0, 4.0)
-        val i = p.toInt().coerceAtMost(3)
+        val stops = listOf(Verdict.TERRIBLE, Verdict.LOSS, Verdict.MIN_WAGE, Verdict.GOOD, Verdict.GREAT).map { colorFor(it) } + WHEEL_PURPLE
+        val p = wheel.coerceIn(0.0, 5.0)
+        val i = p.toInt().coerceAtMost(4)
         val t = (p - i).toFloat()
         val a = FloatArray(3).also { Color.colorToHSV(stops[i], it) }
         val b = FloatArray(3).also { Color.colorToHSV(stops[i + 1], it) }
@@ -247,14 +247,15 @@ class OverlayController(private val service: AccessibilityService) {
         return Color.HSVToColor(Color.alpha(stops[i]), hsv)
     }
 
-    /** Colour-wheel mode only: far above the "must take" threshold. */
-    private val WHEEL_PURPLE = Color.parseColor("#E68E24AA")
+    /** Colour-wheel mode only: far above the "must take" threshold (deeper magenta beyond purple). */
+    private val WHEEL_PURPLE = Color.parseColor("#E6C2185B")
 
     private fun colorFor(v: Verdict) = when (v) {
-        Verdict.GREAT -> Color.parseColor("#E61E88E5")
-        Verdict.GOOD -> Color.parseColor("#E643A047")
-        Verdict.MIN_WAGE -> Color.parseColor("#E6FBC02D")
-        Verdict.LOSS -> Color.parseColor("#E6E53935")
+        Verdict.TERRIBLE -> Color.parseColor("#E6E53935") // red
+        Verdict.GREAT -> Color.parseColor("#E68E24AA")   // purple
+        Verdict.GOOD -> Color.parseColor("#E61E88E5")    // blue
+        Verdict.MIN_WAGE -> Color.parseColor("#E643A047") // green
+        Verdict.LOSS -> Color.parseColor("#E6FBC02D")    // yellow
         Verdict.UNKNOWN -> Color.parseColor("#E6616161")
     }
 }

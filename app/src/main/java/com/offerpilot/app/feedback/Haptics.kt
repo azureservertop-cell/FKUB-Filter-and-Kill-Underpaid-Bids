@@ -7,7 +7,7 @@ import android.os.Vibrator
 import android.os.VibratorManager
 import com.offerpilot.core.model.Verdict
 
-/** Vibration per tier: blue three pulses, green one, yellow two, red one long; none when unknown. */
+/** Vibration per tier: purple three pulses, blue one, green two, yellow one long, red one long; none when unknown. */
 class Haptics(context: Context) {
     private val vibrator: Vibrator =
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -20,6 +20,7 @@ class Haptics(context: Context) {
     fun play(verdict: Verdict) {
         if (!vibrator.hasVibrator()) return
         val effect = when (verdict) {
+            Verdict.TERRIBLE -> VibrationEffect.createOneShot(600, VibrationEffect.DEFAULT_AMPLITUDE)
             Verdict.GREAT -> VibrationEffect.createWaveform(longArrayOf(0, 80, 80, 80, 80, 80), -1)
             Verdict.GOOD -> VibrationEffect.createOneShot(120, VibrationEffect.DEFAULT_AMPLITUDE)
             Verdict.MIN_WAGE -> VibrationEffect.createWaveform(longArrayOf(0, 100, 120, 100), -1)

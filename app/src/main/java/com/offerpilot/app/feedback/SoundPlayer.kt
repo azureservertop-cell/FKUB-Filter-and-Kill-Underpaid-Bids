@@ -13,8 +13,9 @@ import java.io.File
 
 /**
  * Per-tier sound effects. Built-in clips come from free asset packs (see SOUND_CREDITS.md):
- *  - 🔵 must-take: meme air horn      - 🟢 good: coin
- *  - 🟡 meets target: silent by default - 🔴 below target: wet fart
+ *  - 🟣 must-take: meme air horn      - 🔵 good: coin
+ *  - 🟢 meets target: silent by default - 🟡 below target: wet fart
+ *  - 🔴 far below target: no built-in sound (off by default; user can assign a custom file)
  * Every tier can be replaced with the user's own audio file (copied into app-private storage).
  */
 class SoundPlayer(private val context: Context) {

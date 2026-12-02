@@ -122,7 +122,7 @@ fun MockOfferScreen(s: AppSettings, modifier: Modifier) {
             Section(tr("Result", "结果")) {
                 Text(
                     OfferMessages.overlay(offer, r, lang),
-                    color = if (r.verdict == Verdict.MIN_WAGE) Color.Black else Color.White,
+                    color = if (r.verdict == Verdict.MIN_WAGE || r.verdict == Verdict.LOSS) Color.Black else Color.White,
                     style = MaterialTheme.typography.titleLarge,
                     modifier = Modifier.background(verdictColor(r.verdict), RoundedCornerShape(12.dp)).padding(horizontal = 16.dp, vertical = 8.dp),
                 )
