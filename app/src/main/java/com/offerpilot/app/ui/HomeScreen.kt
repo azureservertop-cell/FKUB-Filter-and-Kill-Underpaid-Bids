@@ -384,7 +384,14 @@ private fun MultiThumbColorSlider(
     // Which thumb is currently being dragged (-1 = none).
     var dragging by remember { mutableIntStateOf(-1) }
     // Local mutable copy so the Canvas sees live updates during drag without a full recomposition round-trip.
-    var liveValues by remember(values) { mutableStateOf(values.copyOf()) }
+    // One state object for the whole life of the slider: the gesture handlers below are created once and keep
+    // pointing at it. (Re-creating it whenever [values] changed left them editing a stale copy, so the first touch
+    // after "Reset" brought the old positions back.)
+    val liveState = remember { mutableStateOf(values.copyOf()) }
+    var liveValues by liveState
+    androidx.compose.runtime.SideEffect {
+        if (dragging < 0 && !liveState.value.contentEquals(values)) liveState.value = values.copyOf()
+    }
 
     Box(modifier.height(totalHeightDp)) {
         Canvas(
