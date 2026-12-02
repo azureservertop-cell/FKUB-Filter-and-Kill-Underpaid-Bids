@@ -213,7 +213,7 @@ The only network requests are for public fuel-price data in Auto mode (Ontario o
 - Verified on one phone (nubia, Android 15) in London and Toronto, Ontario, with Canadian-dollar offers in English, light and dark theme: Delivery, Delivery (2), Shop & Deliver, Exclusive / Accept, Match and the Trip Radar list. Other languages and regions haven't been seen yet; the adapter answers "unknown" rather than guessing.
 - OCR needs Android 14+ for window-only screenshots; Android 11–13 fall back to a full screenshot cropped to Uber's window.
 - Auto fuel price uses government regional averages (weekly for Ontario cities, monthly from Statistics Canada elsewhere), so it lags the pump by days to weeks. The data layouts are discovered at runtime; if a source changes, the app keeps the last price and shows the error.
-- The rolling `latest` build is a debug build signed with a public debug key kept in the repo (`app/fkub-debug.keystore`), for testing only. Versioned releases (tags `v*`) are signed with a private release key; see [docs/RELEASING.md](docs/RELEASING.md). The two use different keys, so switching between them needs one uninstall.
+- The rolling `latest` build is a debug build signed with a public debug key kept in the repo (`app/fkub-debug.keystore`), for testing only. Versioned releases (tags `v*`) are signed with a private release key; see [docs/RELEASING.md](docs/RELEASING.md). The test build has its own package name (`com.offerpilot.app.test`, shown as "FKUB test"), so it installs next to a signed release instead of replacing it; the two keep separate settings, and only one should have its accessibility service switched on at a time.
 
 ## Disclaimer
 

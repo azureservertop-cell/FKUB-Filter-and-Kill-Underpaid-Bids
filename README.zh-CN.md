@@ -150,7 +150,7 @@ Uber 在前台、或在地图 / 桌面等其他应用上方弹单时都能识别
 - 只在一台手机（nubia，Android 15）上验证过，地点是安大略省伦敦市和多伦多，报价是加元、英文界面，浅色和深色主题都见过：Delivery、Delivery (2)、Shop & Deliver、Exclusive / Accept、Match 和 Trip Radar 列表。其他语言或地区的 Uber 界面还没见过，适配器遇到不认识的情况会输出“无法判断”，不会乱猜。
 - 只截 Uber 窗口需要 Android 14+；Android 11–13 截全屏后裁剪到 Uber 窗口。
 - 自动油价用的是政府公布的地区平均价（安大略省城市每周更新，其他地方用加拿大统计局的月度数据），会比实际油价晚几天到几周。数据格式是运行时自动识别的，来源格式变了也会保留上次的价格并显示错误。
-- 滚动更新的 `latest` 是调试版，用仓库里公开的调试签名（`app/fkub-debug.keystore`），仅供测试。正式版本（标签 `v*`）用私有的发布签名，见 [docs/RELEASING.md](docs/RELEASING.md)。两者签名不同，互相切换需要先卸载一次。
+- 滚动更新的 `latest` 是调试版，用仓库里公开的调试签名（`app/fkub-debug.keystore`），仅供测试。正式版本（标签 `v*`）用私有的发布签名，见 [docs/RELEASING.md](docs/RELEASING.md)。测试版有自己的包名（`com.offerpilot.app.test`，显示为“FKUB test”），可以和正式版同时安装而不会互相覆盖；两者的设置各自独立，无障碍服务同一时间只开一个。
 
 ## 免责声明
 
