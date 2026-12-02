@@ -4,12 +4,17 @@ import android.content.Context
 import android.content.Intent
 import android.provider.Settings
 import android.view.accessibility.AccessibilityManager
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -22,12 +27,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.offerpilot.app.accessibility.MonitorState
 import com.offerpilot.app.settings.AppSettings
@@ -39,6 +57,7 @@ import com.offerpilot.core.rules.ColorWheelStops
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 @Composable
@@ -250,57 +269,70 @@ private fun OcrBandSetting(s: AppSettings, repo: SettingsRepository) {
 }
 
 /**
- * Five sliders that let the user set the ratio (as a percentage) at which each colour-wheel stop is "pure".
- * The sliders are shown indented below the Colour wheel switch, only when the mode is on.
+ * Five-thumb single-track slider for colour-wheel stops.
+ * Red ≤ Yellow ≤ Green ≤ Blue ≤ Purple is enforced automatically.
+ * Each thumb is taller than the previous one so they are easy to distinguish and hard to mis-tap.
  */
 @Composable
 private fun ColorWheelStopsSection(s: AppSettings, repo: SettingsRepository) {
     val scope = rememberCoroutineScope()
     val cs = s.colorWheelStops
-    fun updStops(f: (ColorWheelStops) -> ColorWheelStops) =
-        scope.launch { repo.update { it.copy(colorWheelStops = f(it.colorWheelStops)) } }
+    fun commit(stops: ColorWheelStops) =
+        scope.launch { repo.update { it.copy(colorWheelStops = stops) } }
 
-    // Each entry: label, current value (0–300 %, step 5), and an update lambda.
-    data class StopEntry(val label: String, val value: Float, val update: (Float) -> Unit)
-    val entries = listOf(
-        StopEntry(tr("🔴 Red at", "🔴 红色 ="), cs.red.toFloat() * 100f) { v -> updStops { it.copy(red = v.toDouble() / 100.0) } },
-        StopEntry(tr("🟡 Yellow at", "🟡 黄色 ="), cs.yellow.toFloat() * 100f) { v -> updStops { it.copy(yellow = v.toDouble() / 100.0) } },
-        StopEntry(tr("🟢 Green at", "🟢 绿色 ="), cs.green.toFloat() * 100f) { v -> updStops { it.copy(green = v.toDouble() / 100.0) } },
-        StopEntry(tr("🔵 Blue at", "🔵 蓝色 ="), cs.blue.toFloat() * 100f) { v -> updStops { it.copy(blue = v.toDouble() / 100.0) } },
-        StopEntry(tr("🟣 Purple at", "🟣 紫色 ="), cs.purple.toFloat() * 100f) { v -> updStops { it.copy(purple = v.toDouble() / 100.0) } },
-    )
+    // Values in % (0–300), one per colour stop in ascending order.
+    var values by remember(cs) {
+        mutableStateOf(
+            floatArrayOf(
+                cs.red.toFloat() * 100f,
+                cs.yellow.toFloat() * 100f,
+                cs.green.toFloat() * 100f,
+                cs.blue.toFloat() * 100f,
+                cs.purple.toFloat() * 100f,
+            )
+        )
+    }
 
     Column(Modifier.fillMaxWidth().padding(start = 16.dp)) {
         Text(
             tr("Colour positions (% of required pay)", "颜色锚点（达标价的百分比）"),
             style = MaterialTheme.typography.labelMedium,
         )
-        entries.forEach { entry ->
-            var sliderVal by remember(entry.value) { mutableFloatStateOf(entry.value) }
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    entry.label + " ${sliderVal.roundToInt()}%",
-                    Modifier.weight(0.42f),
-                    style = MaterialTheme.typography.bodySmall,
+        MultiThumbColorSlider(
+            values = values,
+            valueRange = 0f..300f,
+            onValuesChange = { new ->
+                values = new
+            },
+            onValuesChangeFinished = { new ->
+                commit(
+                    ColorWheelStops(
+                        red    = new[0].toDouble() / 100.0,
+                        yellow = new[1].toDouble() / 100.0,
+                        green  = new[2].toDouble() / 100.0,
+                        blue   = new[3].toDouble() / 100.0,
+                        purple = new[4].toDouble() / 100.0,
+                    )
                 )
-                Slider(
-                    value = sliderVal,
-                    valueRange = 0f..300f,
-                    steps = 59,            // 5 % per step (0, 5, 10 … 300 → 61 values, 60 intervals)
-                    onValueChange = { sliderVal = it },
-                    onValueChangeFinished = { entry.update(sliderVal) },
-                    modifier = Modifier.weight(0.58f),
-                )
-            }
-        }
+            },
+            modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+        )
         Row {
             TextButton(onClick = {
-                scope.launch { repo.update { it.copy(colorWheelStops = ColorWheelStops()) } }
+                val def = ColorWheelStops()
+                values = floatArrayOf(
+                    def.red.toFloat() * 100f,
+                    def.yellow.toFloat() * 100f,
+                    def.green.toFloat() * 100f,
+                    def.blue.toFloat() * 100f,
+                    def.purple.toFloat() * 100f,
+                )
+                commit(def)
             }) { Text(tr("Reset", "恢复默认")) }
         }
         Text(
             tr(
-                "Each slider sets the ratio at which that colour is pure. The colour blends continuously between stops. " +
+                "Each thumb sets the ratio at which that colour is pure. The colour blends continuously between stops. " +
                     "Defaults: 🔴 50 % · 🟡 75 % · 🟢 100 % · 🔵 125 % · 🟣 150 %.",
                 "每个滑块设定该颜色为纯色时对应的达标比值。两个锚点之间颜色连续过渡。" +
                     "默认：🔴 50% · 🟡 75% · 🟢 100% · 🔵 125% · 🟣 150%。",
@@ -308,5 +340,169 @@ private fun ColorWheelStopsSection(s: AppSettings, repo: SettingsRepository) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Multi-thumb slider
+// ---------------------------------------------------------------------------
+
+/** Colours for each of the five stops (pure form). */
+private val STOP_COLORS = listOf(
+    Color(0xFFE53935), // red
+    Color(0xFFFDD835), // yellow
+    Color(0xFF43A047), // green
+    Color(0xFF1E88E5), // blue
+    Color(0xFF8E24AA), // purple
+)
+
+/**
+ * A single-track slider with [values.size] thumbs.
+ * Thumbs are constrained so that [values[i] ≤ values[i+1]] at all times (a gap of at least 1 is kept on drag).
+ * Each thumb is progressively taller: thumb 0 is the shortest (red), thumb 4 is the tallest (purple).
+ */
+@Composable
+private fun MultiThumbColorSlider(
+    values: FloatArray,
+    valueRange: ClosedFloatingPointRange<Float>,
+    onValuesChange: (FloatArray) -> Unit,
+    onValuesChangeFinished: (FloatArray) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val density = LocalDensity.current
+    val textMeasurer = rememberTextMeasurer()
+
+    // Track geometry in dp → px are computed inside Canvas.
+    val trackHeightDp = 6.dp
+    val thumbMinHeightDp = 20.dp  // red (shortest)
+    val thumbStepDp = 8.dp        // each successive thumb is this much taller
+    val thumbWidthDp = 10.dp
+    val labelAreaDp = 20.dp       // space above track for labels + tick marks
+    val totalHeightDp = labelAreaDp + thumbMinHeightDp + (thumbStepDp * (values.size - 1)) + 4.dp
+    val hPadDp = thumbWidthDp / 2 + 2.dp  // horizontal padding so edge thumbs don't clip
+
+    // Which thumb is currently being dragged (-1 = none).
+    var dragging by remember { mutableIntStateOf(-1) }
+    // Local mutable copy so the Canvas sees live updates during drag without a full recomposition round-trip.
+    var liveValues by remember(values) { mutableStateOf(values.copyOf()) }
+
+    Box(modifier.height(totalHeightDp)) {
+        Canvas(
+            Modifier
+                .fillMaxSize()
+                .pointerInput(Unit) {
+                    detectTapGestures { offset ->
+                        // Snap the nearest thumb to the tapped position.
+                        val hPadPx = with(density) { hPadDp.toPx() }
+                        val trackWidth = size.width - hPadPx * 2
+                        val tapped = ((offset.x - hPadPx) / trackWidth)
+                            .coerceIn(0f, 1f) * (valueRange.endInclusive - valueRange.start) + valueRange.start
+                        val nearest = liveValues.indices.minByOrNull { abs(liveValues[it] - tapped) } ?: return@detectTapGestures
+                        val updated = liveValues.copyOf()
+                        updated[nearest] = tapped
+                        // Clamp neighbours.
+                        for (i in 1 until updated.size) updated[i] = updated[i].coerceAtLeast(updated[i - 1])
+                        for (i in updated.size - 2 downTo 0) updated[i] = updated[i].coerceAtMost(updated[i + 1])
+                        liveValues = updated
+                        onValuesChange(updated)
+                        onValuesChangeFinished(updated)
+                    }
+                }
+                .pointerInput(Unit) {
+                    detectHorizontalDragGestures(
+                        onDragStart = { offset ->
+                            val hPadPx = with(density) { hPadDp.toPx() }
+                            val trackWidth = size.width - hPadPx * 2
+                            val ratio = ((offset.x - hPadPx) / trackWidth).coerceIn(0f, 1f)
+                            val tapped = ratio * (valueRange.endInclusive - valueRange.start) + valueRange.start
+                            // Pick the thumb whose centre is closest to the touch point.
+                            dragging = liveValues.indices.minByOrNull { abs(liveValues[it] - tapped) } ?: -1
+                        },
+                        onDragEnd = {
+                            if (dragging >= 0) onValuesChangeFinished(liveValues)
+                            dragging = -1
+                        },
+                        onDragCancel = {
+                            if (dragging >= 0) onValuesChangeFinished(liveValues)
+                            dragging = -1
+                        },
+                        onHorizontalDrag = { _, dragAmount ->
+                            val idx = dragging
+                            if (idx < 0) return@detectHorizontalDragGestures
+                            val hPadPx = with(density) { hPadDp.toPx() }
+                            val trackWidth = size.width - hPadPx * 2
+                            val rangeDelta = (dragAmount / trackWidth) * (valueRange.endInclusive - valueRange.start)
+                            val updated = liveValues.copyOf()
+                            updated[idx] = (updated[idx] + rangeDelta).coerceIn(valueRange.start, valueRange.endInclusive)
+                            // Enforce ordering with a gap of at least 1 %.
+                            if (idx > 0) updated[idx] = updated[idx].coerceAtLeast(updated[idx - 1] + 1f)
+                            if (idx < updated.size - 1) updated[idx] = updated[idx].coerceAtMost(updated[idx + 1] - 1f)
+                            liveValues = updated
+                            onValuesChange(updated)
+                        },
+                    )
+                }
+        ) {
+            val hPadPx = with(density) { hPadDp.toPx() }
+            val trackH = with(density) { trackHeightDp.toPx() }
+            val thumbW = with(density) { thumbWidthDp.toPx() }
+            val thumbMinH = with(density) { thumbMinHeightDp.toPx() }
+            val thumbStep = with(density) { thumbStepDp.toPx() }
+            val labelAreaPx = with(density) { labelAreaDp.toPx() }
+
+            val trackWidth = size.width - hPadPx * 2
+            val trackY = labelAreaPx + (size.height - labelAreaPx) / 2f - trackH / 2f
+
+            // --- Draw gradient track ---
+            val gradientColors = listOf(
+                Color(0xFFE53935), // red
+                Color(0xFFFF7043), // orange
+                Color(0xFFFDD835), // yellow
+                Color(0xFF9CCC65), // lime
+                Color(0xFF43A047), // green
+                Color(0xFF26A69A), // teal
+                Color(0xFF1E88E5), // blue
+                Color(0xFF8E24AA), // purple
+            )
+            drawRect(
+                brush = Brush.horizontalGradient(gradientColors, startX = hPadPx, endX = hPadPx + trackWidth),
+                topLeft = Offset(hPadPx, trackY),
+                size = Size(trackWidth, trackH),
+            )
+
+            // --- Draw thumbs ---
+            liveValues.forEachIndexed { i, v ->
+                val fraction = (v - valueRange.start) / (valueRange.endInclusive - valueRange.start)
+                val cx = hPadPx + fraction * trackWidth
+                val thumbH = thumbMinH + i * thumbStep
+                val thumbTop = trackY + trackH / 2f - thumbH / 2f
+
+                // Shadow / outline
+                drawRoundRect(
+                    color = Color(0x44000000),
+                    topLeft = Offset(cx - thumbW / 2f - 1f, thumbTop - 1f),
+                    size = Size(thumbW + 2f, thumbH + 2f),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(thumbW / 2f + 1f),
+                )
+                // Fill with stop colour
+                drawRoundRect(
+                    color = STOP_COLORS[i],
+                    topLeft = Offset(cx - thumbW / 2f, thumbTop),
+                    size = Size(thumbW, thumbH),
+                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(thumbW / 2f),
+                )
+
+                // --- Label above thumb ---
+                val labelStyle = TextStyle(
+                    color = STOP_COLORS[i],
+                    fontSize = 10.sp,
+                    fontWeight = FontWeight.Bold,
+                )
+                val pct = "${liveValues[i].roundToInt()}%"
+                val measured = textMeasurer.measure(pct, labelStyle)
+                val lx = (cx - measured.size.width / 2f).coerceIn(0f, size.width - measured.size.width)
+                drawText(measured, topLeft = Offset(lx, 0f))
+            }
+        }
     }
 }
