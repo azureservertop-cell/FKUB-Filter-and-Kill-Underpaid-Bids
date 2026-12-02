@@ -46,11 +46,12 @@ I built FKUB after a 10-hour shift on Nov 18, 2026, and started using it the nex
 | | Days | Online | Of which active | Trips | Earnings | Per online hour | Per active hour | Per trip |
 |---|---|---|---|---|---|---|---|---|
 | Before FKUB | Nov 17–18 | 12 h 48 min | 12 h 24 min | 41 | CA$211.40 | **CA$16.5** | **CA$17.0** | CA$5.16 |
-| With FKUB | Nov 19–24 (5 days driven) | 20 h 19 min | 14 h 10 min | 51 | CA$450.10 | **CA$22.2** (+34%) | **CA$31.8** (+86%) | CA$8.83 (+71%) |
+| With FKUB, first week | Nov 19–24 (5 days driven) | 20 h 19 min | 14 h 10 min | 51 | CA$450.10 | **CA$22.2** (+34%) | **CA$31.8** (+86%) | CA$8.83 (+71%) |
+| With FKUB, to date | Nov 19–29 | 42 h 16 min | n/a | n/a | CA$1,003.13 | **CA$23.7** (+44%) | n/a | n/a |
 
 The figures are from the Earnings page of the Uber Driver app: total earnings including tips, before fuel and other vehicle costs. Both hourly figures matter:
 
-- **Per online hour (+34%)** counts the time spent waiting for offers too. It is what the shift as a whole paid.
+- **Per online hour (+34% in the first week, +44% over Nov 19–29)** counts the time spent waiting for offers too. It is what the shift as a whole paid. Over the longer period I also drove fewer kilometres on trips per hour online: 24.0 km before, 14.6 km with FKUB. (The "to date" row has online time and earnings only; I did not record active time and trip counts for the second week.)
 - **Per active hour (+86%)** counts only the time on a trip, which is when the car is moving and burning fuel. To earn CA$100 I was on trips for about 5.9 hours before and 3.1 hours with FKUB, about 47% less time on the road for the same money. **That is where the fuel saving comes from:** fuel and wear are spent while driving, not while waiting, and the trips I now skip are mostly the long low-paid ones like the one above. The shift is also less tiring.
 - **Kilometres (about 58% fewer per dollar; updated through Dec 1).** Adding up the distance on each trip's Trip details page: 307.0 km on trips for CA$211.40 before (Nov 17–18), 629.5 km for CA$1,022.36 with FKUB (Nov 19–Dec 1, 10 days with trips). That is **145 km driven per CA$100 before and 62 km with FKUB**, or CA$0.69 → CA$1.62 per km. Counting the fare alone, without tips, it is CA$0.58 → CA$1.00 per km. The second week on its own (Nov 25–Dec 1) comes to 65 km per CA$100, so the difference held. Fuel burned follows kilometres, so fuel per dollar earned fell by about the same share. Uber's distance covers the drive to the restaurant and to the customer, not the empty driving between orders, so my real total is higher in both periods. (Trip details list 24 and 63 trips, as a stacked order is one entry, and exclude incentives; they also run a week longer than the Earnings-page table above, so the totals differ.)
 
