@@ -6,7 +6,7 @@ import com.offerpilot.core.i18n.Lang
  * Verdict: five tiers (edge glow colour) + unknown.
  *  (ratio = tip-free pay ÷ required pay, required pay = vehicle cost + target net hourly × hours)
  *  - TERRIBLE red:    ratio < terribleRatio, far below target
- *  - LOSS yellow:     terribleRatio ≤ ratio < 1, below target
+ *  - LOSS yellow:     terribleRatio ≤ ratio < meetsRatio (1 by default), below target
  *  - MIN_WAGE green:  1 ≤ ratio < goodRatio, just meets the target
  *  - GOOD blue:       goodRatio ≤ ratio < greatRatio, pays well
  *  - GREAT purple:    ratio ≥ greatRatio, must-take

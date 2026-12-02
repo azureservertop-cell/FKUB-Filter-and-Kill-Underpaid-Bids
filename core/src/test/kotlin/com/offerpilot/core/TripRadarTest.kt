@@ -591,6 +591,18 @@ class Debug1127Test {
 }
 
 class ColorWheelTest {
+    @Test fun green_line_can_be_moved() {
+        val base = com.offerpilot.core.rules.EvaluatorSettings(pickupWaitMinutes = 0.0, tipFreeShare = 1.0)
+        fun verdict(s: com.offerpilot.core.rules.EvaluatorSettings, ratio: Double): com.offerpilot.core.model.Verdict {
+            val required = com.offerpilot.core.rules.OfferEvaluator(s).evaluate(offer(10.0, 5.0, 20.0)).requiredPrice!!
+            return com.offerpilot.core.rules.OfferEvaluator(s).evaluate(offer(required * ratio, 5.0, 20.0)).verdict
+        }
+        assertEquals(com.offerpilot.core.model.Verdict.LOSS, verdict(base, 0.95))
+        assertEquals(com.offerpilot.core.model.Verdict.MIN_WAGE, verdict(base.copy(meetsRatio = 0.9), 0.95))
+        assertEquals(com.offerpilot.core.model.Verdict.LOSS, verdict(base.copy(meetsRatio = 1.1), 1.05))
+        assertEquals(1.1, com.offerpilot.core.rules.ColorWheelStops.forTiers(base.copy(meetsRatio = 1.1), 0.25).green)
+    }
+
     @Test fun stops_follow_the_tier_thresholds() {
         val e = com.offerpilot.core.rules.EvaluatorSettings() // yellow from 0.5, green 1.0, blue 1.2, purple 1.5
         val stops = com.offerpilot.core.rules.ColorWheelStops.forTiers(e, red = 0.25)

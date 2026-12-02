@@ -37,24 +37,20 @@ private val TIER_COLORS = listOf(Color(0xFFE53935), Color(0xFFFBC02D), Color(0xF
 /** Colour half-way between two neighbouring tiers: orange, lime, teal, violet. */
 private val MID_COLORS = listOf(Color(0xFFFB8C00), Color(0xFF9CCC65), Color(0xFF26A69A), Color(0xFF5E4FD1))
 
-private const val GREEN = 2
-
 /**
  * One track for the tier thresholds. [values] are percentages of the driver's own standard, in the order
  * red, yellow, green, blue, purple: the point where each colour starts (and, in colour-wheel mode, where it is pure).
  *
- * The track itself is plain; the stretches between the handles are filled with what the driver will actually see:
- * solid tier colours normally, gradients between neighbouring colours when [wheel] is on. Green is fixed at 100%
- * (exactly the driver's standard) and cannot be dragged. The red handle only matters in colour-wheel mode (below the
- * yellow handle everything is the red tier anyway), so it is shown only then.
+ * Red and purple are the two ends of the track: fixed markers, changed only by typing a number. Yellow, green and
+ * blue are handles that can be dragged between them, never past each other.
+ *
+ * The track itself is plain; the stretches between the points are filled with a gradient from one colour to the next.
  *
  * Nothing is saved while dragging; [onChangeFinished] gets whole percentages when the finger lifts.
  */
 @Composable
 fun TierSlider(
     values: FloatArray,
-    max: Float,
-    wheel: Boolean,
     onChangeFinished: (FloatArray) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -66,8 +62,6 @@ fun TierSlider(
     // One state object for the slider's whole life: the gesture handler is created once and keeps pointing at it.
     var live by remember { mutableStateOf(values.copyOf()) }
     LaunchedEffect(values.toList()) { live = values.copyOf() }
-    val curMax by rememberUpdatedState(max)
-    val curWheel by rememberUpdatedState(wheel)
     val curFinished by rememberUpdatedState(onChangeFinished)
 
     /** Handle being dragged; -1 none; -2 touched but not chosen yet (decided by the first movement). */
@@ -92,11 +86,13 @@ fun TierSlider(
                 onHorizontalDrag = { change, dx ->
                     val pad = hPad.toPx()
                     val w = (size.width - 2 * pad).coerceAtLeast(1f)
+                    val lo0 = live[0]
+                    val span = (live[4] - lo0).coerceAtLeast(1f)
                     if (dragging == -2) {
-                        // Nearest movable handle. When two sit close together, the direction of the first movement
-                        // decides: leftwards takes the left one, rightwards the right one, so neither gets stuck.
-                        val movable = (0..4).filter { it != GREEN && (it != 0 || curWheel) }
-                        fun dist(i: Int) = abs(pad + live[i] / curMax * w - startX)
+                        // Nearest handle. When two sit close together, the direction of the first movement decides:
+                        // leftwards takes the left one, rightwards the right one, so neither gets stuck.
+                        val movable = listOf(1, 2, 3)
+                        fun dist(i: Int) = abs(pad + (live[i] - lo0) / span * w - startX)
                         val nearest = movable.minOf { dist(it) }
                         val close = movable.filter { dist(it) <= nearest + 14.dp.toPx() }
                         dragging = if (nearest > 48.dp.toPx()) -1 else if (dx < 0) close.min() else close.max()
@@ -105,9 +101,9 @@ fun TierSlider(
                     if (i >= 0) {
                         change.consume()
                         val v = live.copyOf()
-                        val lo = when (i) { 0 -> 0f; 1 -> if (curWheel) v[0] + 1f else 1f; 3 -> 101f; else -> v[3] + 1f }
-                        val hi = when (i) { 0 -> v[1] - 1f; 1 -> 99f; 3 -> v[4] - 1f; else -> curMax }
-                        v[i] = (v[i] + dx / w * curMax).coerceIn(lo, hi.coerceAtLeast(lo))
+                        val lo = v[i - 1] + 1f
+                        val hi = v[i + 1] - 1f
+                        v[i] = (v[i] + dx / w * span).coerceIn(lo, hi.coerceAtLeast(lo))
                         live = v
                     }
                 },
@@ -117,7 +113,8 @@ fun TierSlider(
         val pad = hPad.toPx()
         val w = size.width - 2 * pad
         val v = live
-        fun x(p: Float) = pad + (p / max).coerceIn(0f, 1f) * w
+        val span = (v[4] - v[0]).coerceAtLeast(1f)
+        fun x(p: Float) = pad + ((p - v[0]) / span).coerceIn(0f, 1f) * w
         val cy = size.height - 16.dp.toPx()
         val trackH = 4.dp.toPx()
         val fillH = 10.dp.toPx()
@@ -128,21 +125,22 @@ fun TierSlider(
             if (to - from < 0.5f) return
             drawRect(Brush.horizontalGradient(colors, startX = from, endX = to), Offset(from, cy - fillH / 2), Size(to - from, fillH))
         }
-        if (wheel) {
-            fill(pad, x(v[0]), listOf(TIER_COLORS[0], TIER_COLORS[0]))
-            for (i in 0..3) fill(x(v[i]), x(v[i + 1]), listOf(TIER_COLORS[i], MID_COLORS[i], TIER_COLORS[i + 1]))
-            fill(x(v[4]), pad + w, listOf(TIER_COLORS[4], TIER_COLORS[4]))
-        } else {
-            val edges = floatArrayOf(pad, x(v[1]), x(v[2]), x(v[3]), x(v[4]), pad + w)
-            for (i in 0..4) fill(edges[i], edges[i + 1], listOf(TIER_COLORS[i], TIER_COLORS[i]))
+        for (i in 0..3) {
+            fill(x(v[i]), x(v[i + 1]), listOf(TIER_COLORS[i], MID_COLORS[i], TIER_COLORS[i + 1]))
         }
 
         for (i in 0..4) {
-            if (i == 0 && !wheel) continue
             val cx = x(v[i])
-            val r = if (i == GREEN) 7.dp.toPx() else 10.dp.toPx()
-            drawCircle(ringColor, r + 2.dp.toPx(), Offset(cx, cy))
-            drawCircle(TIER_COLORS[i], r, Offset(cx, cy))
+            val end = i == 0 || i == 4
+            // The two ends are fixed markers (smaller, square-ish); the three in between are round handles.
+            val r = if (end) 6.dp.toPx() else 10.dp.toPx()
+            if (end) {
+                drawRoundRect(ringColor, Offset(cx - r - 2.dp.toPx(), cy - r - 2.dp.toPx()), Size(2 * r + 4.dp.toPx(), 2 * r + 4.dp.toPx()), CornerRadius(4.dp.toPx()))
+                drawRoundRect(TIER_COLORS[i], Offset(cx - r, cy - r), Size(2 * r, 2 * r), CornerRadius(3.dp.toPx()))
+            } else {
+                drawCircle(ringColor, r + 2.dp.toPx(), Offset(cx, cy))
+                drawCircle(TIER_COLORS[i], r, Offset(cx, cy))
+            }
             if (i == dragging) drawCircle(TIER_COLORS[i].copy(alpha = 0.3f), r + 8.dp.toPx(), Offset(cx, cy), style = Stroke(4.dp.toPx()))
             // Labels alternate between two rows so neighbours don't run into each other.
             val text = textMeasurer.measure("${v[i].roundToInt()}%", labelStyle)

@@ -100,7 +100,7 @@ class OfferEvaluator(private val settings: EvaluatorSettings = EvaluatorSettings
         val verdict = when {
             belowMin -> Verdict.TERRIBLE
             ratio + 1e-9 < settings.terribleRatio -> Verdict.TERRIBLE  // far below target: red
-            ratio + 1e-9 < 1.0 -> Verdict.LOSS                          // below target: yellow
+            ratio + 1e-9 < settings.meetsRatio -> Verdict.LOSS                          // below target: yellow
             ratio < settings.goodRatio -> Verdict.MIN_WAGE
             ratio < settings.greatRatio -> Verdict.GOOD
             else -> Verdict.GREAT

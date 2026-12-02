@@ -22,13 +22,13 @@ data class ColorWheelStops(
     companion object {
         /**
          * Stops that follow the tier thresholds, so colours and tiers are one set of numbers: each colour is pure exactly
-         * where its tier starts (yellow at [EvaluatorSettings.terribleRatio], green at 1.0, blue at goodRatio, purple at
+         * where its tier starts (yellow at [EvaluatorSettings.terribleRatio], green at meetsRatio, blue at goodRatio, purple at
          * greatRatio) and blends towards the next colour across the tier. [red] is where pure red ends, below yellow.
          */
         fun forTiers(settings: EvaluatorSettings, red: Double) = ColorWheelStops(
             red = red.coerceIn(0.0, settings.terribleRatio.coerceAtLeast(0.0)),
             yellow = settings.terribleRatio,
-            green = 1.0,
+            green = settings.meetsRatio,
             blue = settings.goodRatio,
             purple = settings.greatRatio,
         )

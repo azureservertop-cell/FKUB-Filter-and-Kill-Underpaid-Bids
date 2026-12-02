@@ -25,6 +25,7 @@ class SettingsRepository(private val context: Context) {
         val perMin = doublePreferencesKey("min_per_minute")
         val minOrder = doublePreferencesKey("min_order_amount")
         val terribleRatio = doublePreferencesKey("terrible_ratio")
+        val meetsRatio = doublePreferencesKey("meets_ratio")
         val goodRatio = doublePreferencesKey("good_ratio")
         val greatRatio = doublePreferencesKey("great_ratio_v2") // v2: default changed to 1.5; ignore the 1.8 stored by older builds
         val tipFree = doublePreferencesKey("tip_free_share_v2") // v2: default changed to 85%; ignore the 80% stored by older builds
@@ -90,6 +91,7 @@ class SettingsRepository(private val context: Context) {
                 minPerMinute = this[K.perMin] ?: e.minPerMinute,
                 minOrderAmount = this[K.minOrder] ?: e.minOrderAmount,
                 terribleRatio = this[K.terribleRatio] ?: e.terribleRatio,
+                meetsRatio = this[K.meetsRatio] ?: e.meetsRatio,
                 goodRatio = this[K.goodRatio] ?: e.goodRatio,
                 greatRatio = this[K.greatRatio] ?: e.greatRatio,
                 tipFreeShare = this[K.tipFree] ?: e.tipFreeShare,
@@ -170,6 +172,7 @@ class SettingsRepository(private val context: Context) {
             p[K.perMin] = e.minPerMinute
             p[K.minOrder] = e.minOrderAmount
             p[K.terribleRatio] = e.terribleRatio
+            p[K.meetsRatio] = e.meetsRatio
             p[K.goodRatio] = e.goodRatio
             p[K.greatRatio] = e.greatRatio
             p[K.tipFree] = e.tipFreeShare
