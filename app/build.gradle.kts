@@ -42,6 +42,11 @@ android {
     }
 
     buildTypes {
+        debug {
+            // Test builds install next to the signed release (com.offerpilot.app) instead of replacing it,
+            // and show up as "FKUB test" so the two can be told apart.
+            applicationIdSuffix = ".test"
+        }
         release {
             isMinifyEnabled = false
             signingConfig = signingConfigs.findByName("release")
