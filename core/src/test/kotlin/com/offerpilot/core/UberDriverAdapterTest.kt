@@ -26,7 +26,7 @@ class UberDriverAdapterTest {
         assertEquals(29.92, o.offer.distanceKm)
         assertEquals(42.0, o.offer.durationMinutes)
         assertTrue(ParseIssue.ADAPTER_UNVERIFIED in o.offer.issues)
-        assertEquals(Verdict.LOSS, ev.evaluate(o.offer).verdict)
+        assertEquals(Verdict.TERRIBLE, ev.evaluate(o.offer).verdict)
     }
 
     @Test fun other_app_ignored() {

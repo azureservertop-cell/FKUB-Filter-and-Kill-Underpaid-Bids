@@ -45,6 +45,7 @@ class SettingsRepository(private val context: Context) {
         val monitoring = booleanPreferencesKey("monitoring_enabled")
         val sound = booleanPreferencesKey("sound_enabled")
         val yellowSoundSeen = booleanPreferencesKey("sound_yellow_builtin_seen")
+        val redSoundSeen = booleanPreferencesKey("sound_red_builtin_seen")
         val vibration = booleanPreferencesKey("vibration_enabled")
         val overlay = booleanPreferencesKey("overlay_enabled")
         val ocr = booleanPreferencesKey("ocr_enabled")
@@ -134,6 +135,8 @@ class SettingsRepository(private val context: Context) {
                     // Yellow had no built-in sound before the "Ready" clip, so its switch was saved as off on every install:
                     // ignore that saved value once.
                     enabled = if (v == com.offerpilot.core.model.Verdict.MIN_WAGE && this[K.yellowSoundSeen] != true) def.enabled
+                    // The far-below tier shipped briefly without a built-in sound and was saved as off: same one-time reset.
+                    else if (v == com.offerpilot.core.model.Verdict.TERRIBLE && this[K.redSoundSeen] != true) def.enabled
                     else this[booleanPreferencesKey("sound_${v.name}_on")] ?: def.enabled,
                     volume = this[floatPreferencesKey("sound_${v.name}_vol")] ?: def.volume,
                     customPath = this[stringPreferencesKey("sound_${v.name}_path")]?.takeIf { it.isNotEmpty() },
@@ -200,6 +203,7 @@ class SettingsRepository(private val context: Context) {
             p[K.monitoring] = n.monitoringEnabled
             p[K.sound] = n.soundEnabled
             p[K.yellowSoundSeen] = true
+            p[K.redSoundSeen] = true
             for ((v, t) in n.tierSounds) {
                 p[booleanPreferencesKey("sound_${v.name}_on")] = t.enabled
                 p[floatPreferencesKey("sound_${v.name}_vol")] = t.volume

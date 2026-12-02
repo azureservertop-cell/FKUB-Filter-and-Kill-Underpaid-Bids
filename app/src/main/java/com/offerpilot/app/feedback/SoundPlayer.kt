@@ -14,8 +14,8 @@ import java.io.File
 /**
  * Per-tier sound effects. Built-in clips come from free asset packs (see SOUND_CREDITS.md):
  *  - 🟣 must-take: meme air horn      - 🔵 good: coin
- *  - 🟢 meets target: silent by default - 🟡 below target: wet fart
- *  - 🔴 far below target: no built-in sound (off by default; user can assign a custom file)
+ *  - 🟢 meets target: "Ready" voice    - 🟡 below target: short dry toot
+ *  - 🔴 far below target: wet fart
  * Every tier can be replaced with the user's own audio file (copied into app-private storage).
  */
 class SoundPlayer(private val context: Context) {
@@ -39,7 +39,8 @@ class SoundPlayer(private val context: Context) {
         builtin[Verdict.GREAT] = pool.load(context, R.raw.sfx_horn, 1) to 1100L
         builtin[Verdict.GOOD] = pool.load(context, R.raw.sfx_coin, 1) to 550L
         builtin[Verdict.MIN_WAGE] = pool.load(context, R.raw.sfx_ready, 1) to 600L
-        builtin[Verdict.LOSS] = pool.load(context, R.raw.sfx_poop, 1) to 1700L
+        builtin[Verdict.LOSS] = pool.load(context, R.raw.sfx_toot, 1) to 1000L
+        builtin[Verdict.TERRIBLE] = pool.load(context, R.raw.sfx_poop, 1) to 1700L
     }
 
     /** Preloads custom files (call when settings change) so the first play isn't missed. */

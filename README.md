@@ -138,8 +138,8 @@ These are your personal filter rules, not Uber's pay standard. Minimum-earnings 
 | 🟣 must take | purple | meme air horn | three pulses |
 | 🔵 good pay | blue | coin | one pulse |
 | 🟢 meets target | green | a voice saying "Ready" | two pulses |
-| 🟡 below target | yellow | wet fart | one long |
-| 🔴 far below target | red | none (off by default; assign your own file) | one long |
+| 🟡 below target | yellow | short dry toot | one long |
+| 🔴 far below target | red | wet fart | one long |
 
 The pill shows only the estimated net hourly, e.g. `Net $17/h`. Each tier's sound can be turned off, given its own volume, previewed or replaced with your own audio file. Built-in clips come from free asset packs, see [SOUND_CREDITS.md](SOUND_CREDITS.md).
 

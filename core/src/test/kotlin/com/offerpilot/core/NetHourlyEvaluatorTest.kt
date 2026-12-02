@@ -34,7 +34,7 @@ class NetHourlyEvaluatorTest {
         near(12.60, r.timeRequirement)
         near(19.66, r.requiredPrice)
         near(2.77, r.netHourly)
-        assertEquals(Verdict.LOSS, r.verdict)
+        assertEquals(Verdict.TERRIBLE, r.verdict)
     }
 
     @Test fun caseB() {
@@ -81,7 +81,7 @@ class NetHourlyEvaluatorTest {
         // 30 km costs 7.08; $6 doesn't cover it → red
         val r = ev.evaluate(offer(6.0, 30.0, 40.0))
         near(7.08, r.vehicleCost)
-        assertEquals(Verdict.LOSS, r.verdict)
+        assertEquals(Verdict.TERRIBLE, r.verdict)
         assertTrue(r.netHourly!! < 0)
     }
 

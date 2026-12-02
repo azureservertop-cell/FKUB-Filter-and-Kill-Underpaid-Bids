@@ -30,7 +30,7 @@ data class FuelSettings(
 )
 
 /**
- * Sound settings for one tier. A null [customPath] uses the built-in sound (green has none; red has none by default).
+ * Sound settings for one tier. A null [customPath] uses the built-in sound .
  * Custom files are copied into app-private storage and their path is stored here.
  */
 data class TierSound(
@@ -46,7 +46,7 @@ val DEFAULT_TIER_SOUNDS: Map<Verdict, TierSound> = mapOf(
     Verdict.GOOD to TierSound(),
     Verdict.MIN_WAGE to TierSound(),
     Verdict.LOSS to TierSound(),
-    Verdict.TERRIBLE to TierSound(enabled = false),   // no built-in sound; user can assign a custom file
+    Verdict.TERRIBLE to TierSound(),
 )
 
 /** All user settings (persisted locally in DataStore). */

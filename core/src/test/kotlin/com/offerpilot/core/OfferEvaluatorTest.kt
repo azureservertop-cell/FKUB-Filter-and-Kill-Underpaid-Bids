@@ -25,7 +25,7 @@ class OfferEvaluatorTest {
         near(23.94, r.distanceRequirement)
         near(21.0, r.timeRequirement)
         near(23.94, r.requiredPrice)
-        assertEquals(Verdict.LOSS, r.verdict)
+        assertEquals(Verdict.TERRIBLE, r.verdict)
     }
 
     @Test fun caseB_walmartMultiStop_marginal() {
@@ -48,7 +48,7 @@ class OfferEvaluatorTest {
     @Test fun tier_boundaries() {
         assertEquals(Verdict.GREAT, ev.evaluate(offer(12.0, 10.0, 10.0)).verdict)   // ratio 1.5
         assertEquals(Verdict.GOOD, ev.evaluate(offer(11.99, 10.0, 10.0)).verdict)
-        assertEquals(Verdict.LOSS, ev.evaluate(offer(2.35, 10.0, 10.0)).verdict)     // below cost
+        assertEquals(Verdict.TERRIBLE, ev.evaluate(offer(2.35, 10.0, 10.0)).verdict)     // below cost
     }
 
     @Test fun ratio_exactly_1_is_marginal_and_1_2_is_recommended() {
@@ -67,7 +67,7 @@ class OfferEvaluatorTest {
     @Test fun min_order_amount() {
         val s = OfferEvaluator(simple.copy(minOrderAmount = 8.0))
         val r = s.evaluate(offer(7.0, 3.0, 10.0))
-        assertEquals(Verdict.LOSS, r.verdict)
+        assertEquals(Verdict.TERRIBLE, r.verdict)
         assertTrue(r.belowMinimumOrder)
     }
 
@@ -126,6 +126,6 @@ class OfferEvaluatorTest {
         val r = ev.evaluate(offer(9.0, 29.92, 42.0))
         near(7.06, r.vehicleCost, 0.01)
         near(1.94, r.netAfterVehicleCost, 0.01)
-        assertEquals(Verdict.LOSS, r.verdict) // below target → red
+        assertEquals(Verdict.TERRIBLE, r.verdict) // below target → far below, red
     }
 }
