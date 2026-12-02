@@ -102,11 +102,46 @@ fun RulesScreen(s: AppSettings, repo: SettingsRepository, modifier: Modifier) {
             }
         }
 
-        Section(tr("Tier thresholds (adjustable)", "档位阈值（可手动调整）")) {
-            Text(tr("Ratio 1.0 means exactly $", "比值 1.0 正好是不含小费时净赚 $") + fmt(e.targetNetHourly) + tr("/h net without tips: the start of green.", "/h，这是绿色的起点。"), style = MaterialTheme.typography.bodySmall)
-            NumberField(tr("🔴 Red (far below target) below ratio", "🔴 红色（远不达标）的上限倍率"), e.terribleRatio, { v -> upd { it.copy(terribleRatio = v) } }, valid = { it in 0.0..1.0 })
-            NumberField(tr("🔵 Blue starts at ratio", "🔵 蓝色起点倍率"), e.goodRatio, { v -> upd { it.copy(goodRatio = v) } }, valid = { it >= 1.0 && it <= e.greatRatio })
-            NumberField(tr("🟣 Purple (must take) starts at ratio", "🟣 紫色起点倍率（无脑接）"), e.greatRatio, { v -> upd { it.copy(greatRatio = v) } }, valid = { it >= e.goodRatio })
+        Section(tr("Tier thresholds and colours", "档位阈值和颜色")) {
+            Text(
+                tr("Each colour starts at a percentage of your own standard (tip-free pay ÷ required pay). Drag a handle or type the number: both change the same setting, and sounds and vibration follow it too. 100% is exactly $",
+                    "每个颜色从“我自己的标准”的百分之多少开始（不含小费价 ÷ 达标价）。拖滑块或直接填数字都行，改的是同一个设置，提示音和震动也跟着它走。100% 正好是不含小费时净赚 $") +
+                    fmt(e.targetNetHourly) + tr("/h net without tips. Green always starts there; to move it, change your target hourly.", "/h。绿色固定从这里开始；想挪动它，请改目标时薪。"),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            SwitchRow(
+                tr("Colour wheel", "色环模式"), s.colorWheelEnabled, { v -> scope.launch { repo.update { it.copy(colorWheelEnabled = v) } } },
+                tr("Off: one fixed colour per tier. On: the colour is pure where its tier starts and mixes towards the next one (red → orange → yellow → lime → green → teal → blue → purple), so you can see how far into a tier an offer is.",
+                    "关闭：每档一个固定颜色。开启：每个颜色在本档起点处是纯色，然后向下一档连续过渡（红 → 橙 → 黄 → 黄绿 → 绿 → 青 → 蓝 → 紫），一眼看出这一单在本档里有多靠上。"),
+            )
+            val red = minOf(s.wheelRedRatio, e.terribleRatio)
+            val top = maxOf(200f, kotlin.math.ceil(e.greatRatio * 100 / 50).toFloat() * 50f)
+            TierSlider(
+                values = floatArrayOf(pct(red).toFloat(), pct(e.terribleRatio).toFloat(), 100f, pct(e.goodRatio).toFloat(), pct(e.greatRatio).toFloat()),
+                max = top,
+                wheel = s.colorWheelEnabled,
+                onChangeFinished = { v ->
+                    scope.launch {
+                        repo.update {
+                            it.copy(
+                                wheelRedRatio = minOf(v[0], v[1]) / 100.0,
+                                evaluator = it.evaluator.copy(terribleRatio = v[1] / 100.0, goodRatio = v[3] / 100.0, greatRatio = v[4] / 100.0),
+                            )
+                        }
+                    }
+                },
+            )
+            if (s.colorWheelEnabled) {
+                NumberField(tr("🔴 Pure red at and below (%)", "🔴 纯红色：低于等于（%）"), pct(red), { v -> scope.launch { repo.update { it.copy(wheelRedRatio = v / 100.0) } } }, valid = { it >= 0.0 && it <= pct(e.terribleRatio) })
+            }
+            NumberField(tr("🟡 Yellow (below target) starts at (%); under it is 🔴 red", "🟡 黄色（不达标）起点（%），低于它是 🔴 红色"), pct(e.terribleRatio), { v -> upd { it.copy(terribleRatio = v / 100.0) } }, valid = { it >= (if (s.colorWheelEnabled) pct(red) else 0.0) && it <= 100.0 })
+            Text(tr("🟢 Green (meets target) starts at 100% (fixed)", "🟢 绿色（刚好达标）起点：100%（固定）"), style = MaterialTheme.typography.bodyMedium)
+            NumberField(tr("🔵 Blue (good pay) starts at (%)", "🔵 蓝色（比较赚）起点（%）"), pct(e.goodRatio), { v -> upd { it.copy(goodRatio = v / 100.0) } }, valid = { it >= 100.0 && it <= pct(e.greatRatio) })
+            NumberField(tr("🟣 Purple (must take) starts at (%)", "🟣 紫色（无脑接）起点（%）"), pct(e.greatRatio), { v -> upd { it.copy(greatRatio = v / 100.0) } }, valid = { it >= pct(e.goodRatio) })
+            TextButton(onClick = {
+                val d = EvaluatorSettings()
+                scope.launch { repo.update { it.copy(wheelRedRatio = AppSettings().wheelRedRatio, evaluator = it.evaluator.copy(terribleRatio = d.terribleRatio, goodRatio = d.goodRatio, greatRatio = d.greatRatio)) } }
+            }) { Text(tr("Reset to the example values (25 / 50 / 100 / 120 / 150%)", "恢复示例值（25 / 50 / 100 / 120 / 150%）")) }
         }
 
         Section(tr("Advanced: simple rule mode", "高级：简单规则模式")) {
@@ -260,3 +295,5 @@ private fun FuelPriceBlock(s: AppSettings, repo: SettingsRepository) {
     }
 }
 
+/** Ratio as a percentage with at most one decimal (1.15 → 115.0, not 114.99999999999999). */
+private fun pct(ratio: Double): Double = Math.round(ratio * 1000) / 10.0

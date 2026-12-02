@@ -382,7 +382,7 @@ class OfferMonitorService : AccessibilityService() {
 
     /** Colour-wheel mode: where this offer sits between red and purple; null when the mode is off. */
     private fun wheelPosition(r: com.offerpilot.core.model.EvaluationResult, s: AppSettings): Double? =
-        if (s.colorWheelEnabled) com.offerpilot.core.rules.ColorWheel.position(r.ratio, s.colorWheelStops) else null
+        if (s.colorWheelEnabled) com.offerpilot.core.rules.ColorWheel.position(r.ratio, com.offerpilot.core.rules.ColorWheelStops.forTiers(s.evaluator, s.wheelRedRatio)) else null
 
     private val listHistoryKeys = LinkedHashSet<String>()
 

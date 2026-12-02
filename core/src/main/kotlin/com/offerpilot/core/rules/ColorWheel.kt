@@ -18,7 +18,22 @@ data class ColorWheelStops(
     val green: Double = 1.00,
     val blue: Double = 1.25,
     val purple: Double = 1.50,
-)
+) {
+    companion object {
+        /**
+         * Stops that follow the tier thresholds, so colours and tiers are one set of numbers: each colour is pure exactly
+         * where its tier starts (yellow at [EvaluatorSettings.terribleRatio], green at 1.0, blue at goodRatio, purple at
+         * greatRatio) and blends towards the next colour across the tier. [red] is where pure red ends, below yellow.
+         */
+        fun forTiers(settings: EvaluatorSettings, red: Double) = ColorWheelStops(
+            red = red.coerceIn(0.0, settings.terribleRatio.coerceAtLeast(0.0)),
+            yellow = settings.terribleRatio,
+            green = 1.0,
+            blue = settings.goodRatio,
+            purple = settings.greatRatio,
+        )
+    }
+}
 
 /**
  * Colour-wheel mode: instead of one fixed colour per tier, the colour moves continuously with the ratio

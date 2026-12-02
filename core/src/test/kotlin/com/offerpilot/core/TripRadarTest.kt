@@ -591,6 +591,21 @@ class Debug1127Test {
 }
 
 class ColorWheelTest {
+    @Test fun stops_follow_the_tier_thresholds() {
+        val e = com.offerpilot.core.rules.EvaluatorSettings() // yellow from 0.5, green 1.0, blue 1.2, purple 1.5
+        val stops = com.offerpilot.core.rules.ColorWheelStops.forTiers(e, red = 0.25)
+        fun p(r: Double) = com.offerpilot.core.rules.ColorWheel.position(r, stops)!!
+        assertEquals(0.0, p(0.1))          // pure red at and below the red point
+        assertEquals(0.5, p(0.375), 1e-9)  // orange half-way to yellow
+        assertEquals(1.0, p(0.5), 1e-9)    // pure yellow where the yellow tier starts
+        assertEquals(2.0, p(1.0), 1e-9)    // pure green at exactly the driver's standard
+        assertEquals(3.0, p(1.2), 1e-9)
+        assertEquals(4.0, p(1.5), 1e-9)
+        assertEquals(4.0, p(3.0), 1e-9)
+        // a red point above the yellow threshold is pulled down to it
+        assertEquals(0.5, com.offerpilot.core.rules.ColorWheelStops.forTiers(e, red = 0.9).red)
+    }
+
     // Legacy overload kept for backward-compat — still tested here.
     @Suppress("DEPRECATION")
     private fun posLegacy(r: Double?) = com.offerpilot.core.rules.ColorWheel.position(r, 1.2, 1.5)
