@@ -15,13 +15,14 @@ When Uber Driver pops up a delivery offer, FKUB reads the price, distance and ti
 
 ## The rules of FKUB
 
-1. The first rule of FKUB: you do not talk about FKUB in public.
-2. The second rule of FKUB: you DO NOT talk about FKUB in public.
-3. Want to share it? DM a driver you trust.
-4. No screenshots in public groups or on TikTok, and no tagging the platform.
-5. FKUB never taps Accept or Decline. Which button you press is always your call.
-6. FKUB is free, forever. If someone charges you for it, it isn't FKUB.
-7. If this is your first night with FKUB, you have to set your own numbers.
+1. The first rule of FKUB is: you do not talk about FKUB.
+2. The second rule of FKUB is: you DO NOT talk about FKUB!
+3. Third rule of FKUB: if an offer is too far, too long, or more than you can carry, you reject it.
+4. Fourth rule: set your own numbers. Nobody else's.
+5. Fifth rule: report bugs, fellas.
+6. Sixth rule: no subscriptions, no fees.
+7. Seventh rule: FKUB runs as long as you have to.
+8. And the eighth and final rule: if this is your first day with FKUB, you have to reject.
 
 *Half a joke, half serious: keep it low-key. The source stays public on GitHub, and telling a friend in private is fine.*
 
