@@ -15,14 +15,14 @@ When Uber Driver pops up a delivery offer, FKUB reads the price, distance and ti
 
 ## The rules of FKUB
 
-1. The first rule of FKUB is: you do not talk about FKUB.
-2. The second rule of FKUB is: you DO NOT talk about FKUB!
-3. Third rule of FKUB: if an offer is too far, too long, or more than you can carry, you reject it.
-4. Fourth rule: set your own numbers. Nobody else's.
-5. Fifth rule: report bugs, fellas.
-6. Sixth rule: no subscriptions, no fees.
-7. Seventh rule: FKUB runs as long as you have to.
-8. And the eighth and final rule: if this is your first day with FKUB, you have to reject.
+- The first rule of FKUB is: you do not talk about FKUB.
+- The second rule of FKUB is: you DO NOT talk about FKUB!
+- Third rule of FKUB: if an offer is too far, too long, or more than you can carry, you reject it.
+- Fourth rule: set your own numbers. Nobody else's.
+- Fifth rule: report bugs, fellas.
+- Sixth rule: no subscriptions, no fees.
+- Seventh rule: FKUB runs as long as you have to.
+- And the eighth and final rule: if this is your first day with FKUB, you have to reject.
 
 *Half a joke, half serious: keep it low-key. The source stays public on GitHub, and telling a friend in private is fine.*
 
