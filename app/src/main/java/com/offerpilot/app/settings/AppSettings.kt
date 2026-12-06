@@ -72,7 +72,7 @@ data class AppSettings(
      * Colour-wheel mode only: the ratio at and below which the colour is pure red. The other colours are pure exactly
      * where their tier starts (the tier thresholds), so thresholds and colours are one set of numbers.
      */
-    val wheelRedRatio: Double = 0.25,
+    val wheelRedRatio: Double = 0.5,
     /** When nodes don't contain the offer (Uber hides the popup), recognize it via accessibility screenshot + on-device OCR. */
     val ocrEnabled: Boolean = true,
     val overlayPosition: OverlayPosition = OverlayPosition.TOP,

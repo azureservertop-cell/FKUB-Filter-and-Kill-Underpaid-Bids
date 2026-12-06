@@ -113,10 +113,10 @@ class OfferEvaluatorTest {
 
     // ---- Return trip cost (PRD 6.2) ----
     @Test fun return_trip_cost() {
-        // case B + 20 km / 20 min return: max(60.99*0.8, 83*0.5) = 48.79 → ratio 0.68
+        // case B + 20 km / 20 min return: max(60.99*0.8, 83*0.5) = 48.79 → ratio 0.68, far below with the 0.8 default
         val r = ev.evaluate(offer(33.01, 40.99, 63.0), returnTrip = ReturnTrip(20.0, 20.0))
         near(48.79, r.requiredPrice)
-        assertEquals(Verdict.LOSS, r.verdict)
+        assertEquals(Verdict.TERRIBLE, r.verdict)
         // a zero return trip equals no return trip
         assertEquals(Verdict.MIN_WAGE, ev.evaluate(offer(33.01, 40.99, 63.0), returnTrip = ReturnTrip(0.0, 0.0)).verdict)
     }

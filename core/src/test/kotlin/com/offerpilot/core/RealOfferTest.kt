@@ -118,6 +118,6 @@ class IntegerPriceTest {
         assertEquals(8.0, o.distanceKm)
         assertEquals(22.0, o.durationMinutes)
         // required 8 × 0.236 + 22 × 0.30 = 8.49; tip-free 6 × 0.85 = 5.10 → red
-        assertEquals(Verdict.LOSS, OfferEvaluator().evaluate(o).verdict)
+        assertEquals(Verdict.TERRIBLE, OfferEvaluator().evaluate(o).verdict)
     }
 }

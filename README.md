@@ -103,8 +103,8 @@ vehicle cost / km = (L/100km × fuel price + maintenance per 100 km) / 100
 required pay      = km × vehicle cost/km + hours × target net hourly
 ratio             = tip-free pay / required pay
 
-🔴 red    far below target : ratio < 0.5 (adjustable)
-🟡 yellow below target     : 0.5 ≤ ratio < 1
+🔴 red    far below target : ratio < 0.8 (adjustable)
+🟡 yellow below target     : 0.8 ≤ ratio < 1
 🟢 green  meets target     : 1 ≤ ratio < 1.2, i.e. your target net hourly even with no tip
 🔵 blue   good pay         : 1.2 ≤ ratio < 1.5
 🟣 purple must take        : ratio ≥ 1.5

@@ -36,8 +36,8 @@ data class EvaluatorSettings(
      * so only shown price × this share is judged. Default 0.85 (about a 15–18% tip). 1 means no deduction.
      */
     val tipFreeShare: Double = 0.85,
-    /** ratio < this value is red (far below target / TERRIBLE). Default 0.5 = only 50% of required pay. */
-    val terribleRatio: Double = 0.5,
+    /** ratio < this value is red (far below target / TERRIBLE). Default 0.8 = under 80% of required pay. */
+    val terribleRatio: Double = 0.8,
     /**
      * ratio ≥ this value is green ("meets target"). 1.0 = exactly the required pay, which is what the driver's own
      * standard asks for; the driver may move the green line a little above or below it.

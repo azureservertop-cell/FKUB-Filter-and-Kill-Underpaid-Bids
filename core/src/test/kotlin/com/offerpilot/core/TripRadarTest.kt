@@ -604,7 +604,7 @@ class ColorWheelTest {
     }
 
     @Test fun stops_follow_the_tier_thresholds() {
-        val e = com.offerpilot.core.rules.EvaluatorSettings() // yellow from 0.5, green 1.0, blue 1.2, purple 1.5
+        val e = com.offerpilot.core.rules.EvaluatorSettings(terribleRatio = 0.5) // yellow from 0.5, green 1.0, blue 1.2, purple 1.5
         val stops = com.offerpilot.core.rules.ColorWheelStops.forTiers(e, red = 0.25)
         fun p(r: Double) = com.offerpilot.core.rules.ColorWheel.position(r, stops)!!
         assertEquals(0.0, p(0.1))          // pure red at and below the red point

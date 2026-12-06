@@ -140,7 +140,7 @@ fun RulesScreen(s: AppSettings, repo: SettingsRepository, modifier: Modifier) {
             TextButton(onClick = {
                 val d = EvaluatorSettings()
                 scope.launch { repo.update { it.copy(wheelRedRatio = AppSettings().wheelRedRatio, evaluator = it.evaluator.copy(terribleRatio = d.terribleRatio, meetsRatio = d.meetsRatio, goodRatio = d.goodRatio, greatRatio = d.greatRatio)) } }
-            }) { Text(tr("Reset to the example values (25 / 50 / 100 / 120 / 150%)", "恢复示例值（25 / 50 / 100 / 120 / 150%）")) }
+            }) { Text(tr("Reset to the example values (50 / 80 / 100 / 120 / 150%)", "恢复示例值（50 / 80 / 100 / 120 / 150%）")) }
         }
 
         Section(tr("Advanced: simple rule mode", "高级：简单规则模式")) {
