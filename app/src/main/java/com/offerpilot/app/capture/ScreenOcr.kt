@@ -15,6 +15,7 @@ import com.offerpilot.core.model.Box
 import com.offerpilot.core.model.OfferSource
 import com.offerpilot.core.model.ScreenText
 import com.offerpilot.core.model.TextNode
+import com.offerpilot.core.parser.PriceSecondOpinion
 import java.util.concurrent.Executor
 
 /**
@@ -92,27 +93,36 @@ class ScreenOcr(
                         crop = c
                         recognizer.process(InputImage.fromBitmap(c, 0))
                             .addOnSuccessListener(executor) { text ->
-                                val nodes = text.textBlocks.flatMap { it.lines }.map { line ->
-                                    val b = line.boundingBox
-                                    TextNode(
-                                        text = line.text,
-                                        bounds = b?.let {
-                                            Box(it.left + r.left + ox, it.top + r.top + oy, it.right + r.left + ox, it.bottom + r.top + oy)
-                                        },
-                                    )
-                                }
-                                onResult(ScreenText(packageName, nodes, takenAt, OfferSource.OCR))
-                                val probe = onProbe
+                                val lines = text.textBlocks.flatMap { it.lines }
                                 // Only offer cards (they carry the "estimated tip" label), so other apps' text never reaches the trace
-                                if (probe != null && nodes.any { '$' in it.text } && nodes.any { it.text.contains("estimated", ignoreCase = true) }) {
-                                    val first = StringBuilder("1x: ").append(keyLines(nodes.map { it.text }))
-                                    runProbes(c, listOf(0.5f, 2f), first) { summary ->
-                                        recycle(full, crop)
-                                        probe(summary)
+                                val isCard = lines.any { '$' in it.text } && lines.any { it.text.contains("estimated", ignoreCase = true) }
+                                fun deliver(priceFix: Pair<Int, String>?) {
+                                    val nodes = lines.mapIndexed { i, line ->
+                                        val b = line.boundingBox
+                                        TextNode(
+                                            text = if (priceFix?.first == i) priceFix.second else line.text,
+                                            bounds = b?.let {
+                                                Box(it.left + r.left + ox, it.top + r.top + oy, it.right + r.left + ox, it.bottom + r.top + oy)
+                                            },
+                                        )
                                     }
-                                } else {
-                                    recycle(full, crop)
+                                    if (priceFix != null) onPriceCorrected?.invoke("${lines[priceFix.first].text} -> ${priceFix.second}")
+                                    onResult(ScreenText(packageName, nodes, takenAt, OfferSource.OCR))
+                                    val probe = onProbe
+                                    if (probe != null && isCard) {
+                                        val first = StringBuilder("1x: ").append(keyLines(lines.map { it.text }))
+                                        runProbes(c, listOf(0.5f, 2f), first) { summary ->
+                                            recycle(full, crop)
+                                            probe(summary)
+                                        }
+                                    } else {
+                                        recycle(full, crop)
+                                    }
                                 }
+                                // Offer cards get a second read at half size: it decides the price when the two disagree.
+                                if (isCard) readHalf(c) { half ->
+                                    deliver(half?.let { runCatching { PriceSecondOpinion.correction(lines.map { l -> l.text }, it) }.getOrNull() })
+                                } else deliver(null)
                             }
                             .addOnFailureListener(executor) { e ->
                                 Log.w(TAG, "ocr failed", e)
@@ -153,9 +163,24 @@ class ScreenOcr(
     /**
      * Debug only (set while continuous capture is on): the same picture is read again at half and double size and the
      * price / trip lines of all three reads go to the trace, to find out whether another size reads Uber's digits better.
-     * Nothing is shown or used for the verdict.
+     * These extra reads are only logged; the half-size second opinion on the price is separate, see [readHalf].
      */
     @Volatile var onProbe: ((String) -> Unit)? = null
+
+    /** Called with "full-size text -> half-size text" whenever the half-size read replaced the price (for the trace). */
+    @Volatile var onPriceCorrected: ((String) -> Unit)? = null
+
+    /** Reads [src] again at half size; [done] gets the recognised lines, or null when that wasn't possible. */
+    private fun readHalf(src: Bitmap, done: (List<String>?) -> Unit) {
+        val w = src.width / 2
+        val h = src.height / 2
+        if (src.isRecycled || w < 32 || h < 32) return done(null)
+        val scaled = try { Bitmap.createScaledBitmap(src, w, h, true) } catch (t: Throwable) { return done(null) }
+        recognizer.process(InputImage.fromBitmap(scaled, 0)).addOnCompleteListener(executor) { task ->
+            if (scaled !== src && !scaled.isRecycled) scaled.recycle()
+            done(if (task.isSuccessful) task.result.textBlocks.flatMap { it.lines }.map { it.text } else null)
+        }
+    }
 
     private fun runProbes(src: Bitmap, scales: List<Float>, acc: StringBuilder, done: (String) -> Unit) {
         val s = scales.firstOrNull() ?: return done(acc.toString())

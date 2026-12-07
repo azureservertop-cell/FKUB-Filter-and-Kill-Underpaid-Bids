@@ -682,3 +682,52 @@ class ColorWheelTest {
     @Test fun legacy_equal_thresholds_do_not_divide_by_zero() =
         assertEquals(3.0, com.offerpilot.core.rules.ColorWheel.position(1.2, 1.2, 1.2))
 }
+
+/** Device recordings 2026-11-29/30: the full-size read drops or invents a thin "1"; the half-size read gets it right. */
+class PriceSecondOpinionTest {
+    private fun read(vararg lines: String) = UberDriverAdapter().extract(
+        ScreenText(UBER, lines.map { TextNode(it) }, 1_000L, OfferSource.OCR))
+
+    @Test fun dropped_one_is_restored() {
+        val full = listOf("Y Delivery (2) Exclusive", "CA$1.06", "including estimated tip", ") 36 min (13.4 km) total", "Accept")
+        val half = listOf("Delivery (2) Exclusive", "CA$1L.06", "including estimated tip", "36 min (13.4 km) total", "Accept")
+        val c = com.offerpilot.core.parser.PriceSecondOpinion.correction(full, half)
+        assertEquals(1 to "CA$1L.06", c)
+        val fixed = full.toMutableList().also { it[c!!.first] = c.second }
+        assertEquals(11.06, assertIs<AdapterResult.Offer>(read(*fixed.toTypedArray())).offer.estimatedPayout)
+    }
+
+    @Test fun invented_one_is_removed() {
+        val c = com.offerpilot.core.parser.PriceSecondOpinion.correction(
+            listOf("Delivery", "CA$7011", "including estimated tip", "22 min (8.3 km) total", "Accept"),
+            listOf("Delivery", "CA$7.01", "including estimated tip", "22 min (8.3 km) total", "Accept"))
+        assertEquals(1 to "CA$7.01", c)
+    }
+
+    @Test fun add_on_keeps_its_plus() {
+        val c = com.offerpilot.core.parser.PriceSecondOpinion.correction(
+            listOf("Delivery", "+ CA$3.45", "including estimated tip", "+ 12 min (+ 3.0 km) total", "Accept"),
+            listOf("Delivery", "CA$13.45", "including estimated tip", "+12 min (+3.0 km) total", "Accept"))
+        assertEquals(1 to "+CA$13.45", c)
+    }
+
+    @Test fun agreeing_or_ambiguous_reads_change_nothing() {
+        val po = com.offerpilot.core.parser.PriceSecondOpinion
+        // same amount, written differently
+        assertEquals(null, po.correction(listOf("CA$703", "17 min (1.6 km) total"), listOf("CA$7.03", "17 min (1.6 km) total")))
+        // half-size read found no price
+        assertEquals(null, po.correction(listOf("CA$5.07", "20 min (5.5 km) total"), listOf("20 min (5.5 km) total")))
+        // a list of cards: more than one price
+        assertEquals(null, po.correction(listOf("CA$5.07", "CA$8.70"), listOf("CA$5.01", "CA$8.70")))
+        // ordinary text with a dollar sign is not a price line
+        assertEquals(null, po.amountOf("Net $15/h"))
+        assertEquals(null, po.amountOf("including estimated tip"))
+    }
+
+    @Test fun letter_l_after_the_decimal_point_in_distance() {
+        val o = assertIs<AdapterResult.Offer>(read("Y Delivery", "CA$4.59", "including estimated tip", "O 18 min (4.l km) total", "Match")).offer
+        assertEquals(4.1, o.distanceKm)
+        val o2 = assertIs<AdapterResult.Offer>(read("Y Delivery (2)", "CA$10.08", "including estimated tip", "O 34 min (11.l km) total", "Match")).offer
+        assertEquals(11.1, o2.distanceKm)
+    }
+}

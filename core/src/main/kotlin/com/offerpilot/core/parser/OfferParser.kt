@@ -156,7 +156,7 @@ object OfferParser {
 
     private val TRIP_LINE = Regex("""(km|krn|kn)\b|\b(min|mins|hr|hrs)\b|\d\s?[nrm]min\b""", RegexOption.IGNORE_CASE)
     private val LOOKALIKE_BEFORE_UNIT = Regex("""(?<![A-Za-z0-9])[lI|](?=\s?(?:hr|hrs|h|min|mins)\b)""")
-    private val LOOKALIKE_IN_NUMBER = Regex("""(?<=\d[.,]?)[Oo]|[Oo](?=[.,]?\d)|(?<=\d)[lI|]|[lI|](?=[.,]?\d)""")
+    private val LOOKALIKE_IN_NUMBER = Regex("""(?<=\d[.,]?)[Oo]|[Oo](?=[.,]?\d)|(?<=\d[.,]?)[lI|]|[lI|](?=[.,]?\d)""")
     private val METRES_FOR_KM = Regex("""(\(\s?\d{1,3}[.,]\d)\s?m\s?\)""")
     private val GLUED_MINUTES = Regex("""(?<![\d.,])(\d)(\d{1,2})(?=\s?mins?\b)""", RegexOption.IGNORE_CASE)
     private val INTEGER_KM = Regex("""(?<![\d.,])(\d{2,4})(\s?km\b)""", RegexOption.IGNORE_CASE)
