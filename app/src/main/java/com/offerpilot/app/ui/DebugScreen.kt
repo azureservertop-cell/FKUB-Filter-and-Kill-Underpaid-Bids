@@ -80,6 +80,16 @@ fun DebugScreen(s: AppSettings, repo: SettingsRepository, modifier: Modifier) {
             Text(tr("Last adapter status: ${status.lastAdapterNote ?: "—"}", "最近适配器状态：${status.lastAdapterNote ?: "—"}"), style = MaterialTheme.typography.bodySmall)
         }
 
+        Section(tr("Missed an offer?", "刚漏了一单？")) {
+            Text(tr("Come here within a few minutes and tap the button: it saves what FKUB did in that time as a text file (no screenshots) and opens the share sheet. It can contain addresses from the offer card. Until you tap it, this is kept in memory only.",
+                "漏单后几分钟内到这里点一下：把这段时间 FKUB 做了什么存成文字（没有截图），并打开分享。里面可能有订单卡片上的地址。不点的话只留在内存里，不会保存。"),
+                style = MaterialTheme.typography.bodySmall)
+            Button(
+                onClick = { OfferMonitorService.instance?.saveRecentTrace()?.let { share(ctx, it); refresh++ } },
+                enabled = status.serviceConnected, modifier = Modifier.fillMaxWidth(),
+            ) { Text(tr("Share the last few minutes", "发送最近几分钟的记录")) }
+        }
+
         Section(tr("Continuous capture (Phase 0 feasibility check)", "持续抓取（Phase 0 可行性验证）")) {
             val rec = status.recording
             Text(

@@ -512,6 +512,17 @@ class AddOnOfferTest {
         assertEquals(7.03, o.estimatedPayout); assertEquals(1.6, o.distanceKm); assertEquals(17.0, o.durationMinutes)
     }
 
+    /** Reported as missed on 2027-01-01: the text itself is fine, with or without the button. */
+    @Test fun add_a_delivery_card() {
+        for (button in listOf("Accept", "")) {
+            val o = read("24% phone battery remaining. Consider", "connecting to a charger soon.", "BORDEN ST", "Add a delivery", "Exclusive",
+                "+ CA$4.69", "including estimated tip", "+ 12 min (+ 2.9 km) total", "Store (London)",
+                "Highbury Ave N & Langmuir Ave,", "London", button)
+            assertEquals(4.69, o.estimatedPayout); assertEquals(2.9, o.distanceKm); assertEquals(12.0, o.durationMinutes)
+            assertTrue(OfferEvaluator().evaluate(o).isConclusive)
+        }
+    }
+
     @Test fun plus_price_read_correctly() {
         val o = read("Delivery", "+CA$3.25", "including estimated tip", "+ 9 min (+ 2.1 km) total", "Accept")
         assertEquals(3.25, o.estimatedPayout); assertEquals(2.1, o.distanceKm); assertEquals(9.0, o.durationMinutes)

@@ -68,6 +68,10 @@ class OfferMonitorService : AccessibilityService() {
         private const val RECORD_SCREENSHOT_DELAY_MS = 350L
         /** Minimum gap between two OCR screenshots (the system also rate-limits takeScreenshot). */
         private const val OCR_MIN_INTERVAL_MS = 800L
+        /** A screenshot or recognition that takes longer than this is given up. */
+        private const val OCR_TIMEOUT_MS = 6_000L
+        /** About the last five to ten minutes. */
+        private const val RECENT_TRACE_LINES = 600
         /** Wait after a scroll before reading the list again. */
         private const val LIST_SETTLE_MS = 300L
         /** How often an offer list on screen is re-read so badges stay in place. */
@@ -75,8 +79,6 @@ class OfferMonitorService : AccessibilityService() {
         private const val OPAQUE_MAX_MISSES = 3
         /** OCR interval for an Uber window that has repeatedly shown no offer. */
         private const val OCR_IDLE_INTERVAL_MS = 2_000L
-        /** An Uber window with this few readable lines is treated as hiding its text (OCR is used). */
-        private const val SPARSE_NODES = 8
         /** Longest a verdict stays up when it is kept until the offer disappears. */
         private const val OVERLAY_MAX_SECONDS = 60
         /** Same as [OCR_IDLE_INTERVAL_MS], for unreadable windows of unknown apps: read them rarely. */
@@ -224,6 +226,8 @@ class OfferMonitorService : AccessibilityService() {
 
             if (read == null) {
                 frameGeneration++
+                offerWindowId = null
+                trace("frame: no readable window of the watched app")
                 overlay.hideCards()
                 handle(pipeline.processResult(AdapterResult.NoOffer, now), s, now)
                 return
@@ -233,7 +237,9 @@ class OfferMonitorService : AccessibilityService() {
                 (adapted is AdapterResult.OfferList && adapted.cards.any { it.complete })
             val candidate = if (!nodeOfferComplete && s.ocrEnabled) hiddenOfferRegion(read) else null
             trace("frame nodes=${read.screen.nodes.size} windows=${read.windows.size} opaque=${read.opaqueWindows.size} " +
-                "adapter=${adapted::class.simpleName} candidate=${candidate?.id} allowed=${candidate?.let { ocrAllowed(it.id) }} inFlight=$ocrInFlight")
+                "adapter=${adapted::class.simpleName} candidate=${candidate?.id} allowed=${candidate?.let { ocrAllowed(it.id) }} inFlight=$ocrInFlight " +
+                "list=" + (read.windows.map { "u" to it } + read.opaqueWindows.map { "x" to it }).joinToString(" ") { (k, w) ->
+                    "$k${w.id}${if (w.isApplication) "a" else ""}[${w.bounds.toShortString()}]m${opaqueMisses[w.id] ?: 0}" })
             if (candidate != null && !ocrAllowed(candidate.id)) {
                 // Still Uber's hidden screen, but OCR'd it recently with no offer: look again when the back-off ends.
                 // Don't treat this as a normal frame: that used to drop the OCR in flight, and if Uber sent no further
@@ -268,31 +274,28 @@ class OfferMonitorService : AccessibilityService() {
      */
     private fun hiddenOfferRegion(read: NodeReader.ScreenRead): NodeReader.TargetWindow? {
         val dm = resources.displayMetrics
-        val bigOverlay = read.windows.firstOrNull {
+        // Windows that may hold the card:
+        //  - a large window Uber draws over other apps;
+        //  - Uber's own screen. Its text may be fully hidden, or a few map / street labels may stay readable while the card
+        //    itself is hidden, so readable text is no reason to skip it;
+        //  - large unreadable windows: while an Uber window exists (e.g. the floating bubble), possibly the offer card.
+        // They take turns, the one read longest ago first. None may be picked every time: a screen that hides its text
+        // but shows no offer would keep a card in another window from ever being read.
+        foreignWindowIds = read.opaqueWindows.mapTo(HashSet()) { it.id }
+        val overlayWindow = read.windows.firstOrNull {
             !it.isApplication && it.bounds.width() >= dm.widthPixels / 2 && it.bounds.height() >= dm.heightPixels / 6
         }
-        if (bigOverlay != null) return bigOverlay
-        val app = read.windows.firstOrNull { it.isApplication }
-        // Uber's own screen with its text hidden. Besides a fully empty tree, allow a sparse one: on the map, a few labels
-        // (e.g. the "Trip Radar" chip) can stay readable while the offer card itself is hidden.
-        // Only text inside the user's reading area counts: map labels above the card don't make the screen look "normal".
-        val (bandTop, bandBottom) = ocrBand(settings)
-        val inBand = read.screen.nodes.count { n -> n.bounds?.let { (it.top + it.bottom) / 2 in bandTop..bandBottom } ?: true }
-        if (app != null && inBand <= SPARSE_NODES) return app
-        // Otherwise take turns between:
-        //  - large unreadable windows: while Uber is online (an Uber window such as the floating bubble exists), most
-        //    likely the offer card shown over another app (recent-apps screen, photo picker...);
-        //  - Uber's own screen even with more readable text: a zoomed-in map exposes many street / area labels, which
-        //    made the tree look "not hidden" so the card on top of it was never read.
-        // Windows that are allowed now come first, then the one read longest ago; each one that keeps showing no offer
-        // is only read every [idleInterval] (the caller's back-off). A wrong window can't block the right one.
-        foreignWindowIds = read.opaqueWindows.mapTo(HashSet()) { it.id }
-        val candidates = read.opaqueWindows + listOfNotNull(app)
-        // All backing off: the one whose wait ends first, so Uber's own screen (2 s) doesn't wait for a foreign window (15 s).
+        val candidates = (listOfNotNull(overlayWindow, read.windows.firstOrNull { it.isApplication }) + read.opaqueWindows).distinctBy { it.id }
+        // While an offer is shown, stay on its window, or reads of the others would count as "the offer is gone".
+        candidates.firstOrNull { it.id == offerWindowId }?.let { return it }
+        // Windows allowed now come first; if all are backing off, the one whose wait ends first.
         return candidates.sortedWith(compareBy({ !ocrAllowed(it.id) }, {
             (lastOcrAtFor[it.id] ?: 0L) + if (ocrAllowed(it.id)) 0L else idleInterval(it.id)
         })).firstOrNull()
     }
+
+    /** The window the current offer was read from; null when none. */
+    private var offerWindowId: Int? = null
 
     /** Unreadable window id → number of consecutive OCR passes that found no offer. */
     private val opaqueMisses = HashMap<Int, Int>()
@@ -324,11 +327,16 @@ class OfferMonitorService : AccessibilityService() {
 
     /** Worker thread. At least [OCR_MIN_INTERVAL_MS] apart, one at a time. */
     private fun requestOcr(window: NodeReader.TargetWindow, pkg: String) {
-        if (ocrInFlight) return
+        if (ocrInFlight) {
+            // A screenshot whose answer never comes must not stop recognition for good.
+            if (SystemClock.elapsedRealtime() - lastOcrAt < OCR_TIMEOUT_MS) { scheduleRead(OCR_MIN_INTERVAL_MS); return }
+            trace("ocr timed out, starting over")
+        }
         val wait = OCR_MIN_INTERVAL_MS - (SystemClock.elapsedRealtime() - lastOcrAt)
         if (wait > 0) { scheduleRead(wait); return }
         ocrInFlight = true
         lastOcrAt = SystemClock.elapsedRealtime()
+        scheduleRead(OCR_TIMEOUT_MS)
         lastOcrAtFor[window.id] = lastOcrAt
         if (lastOcrAtFor.size > 50) lastOcrAtFor.clear()
         val gen = frameGeneration
@@ -371,6 +379,7 @@ class OfferMonitorService : AccessibilityService() {
                 // verdict blink off: while an offer is shown, only the second miss in a row hides it.
                 val blip = adapted is AdapterResult.NoOffer && pipeline.tracker.activeOffer != null && ocrNoOfferStreak == 0
                 ocrNoOfferStreak = if (adapted is AdapterResult.NoOffer) ocrNoOfferStreak + 1 else 0
+                if (found) offerWindowId = window.id else if (ocrNoOfferStreak >= 2) offerWindowId = null
                 // The text read is only traced for the watched app's own window or when it is an offer card
                 val text = if (found || window.id !in foreignWindowIds) screen.nodes.joinToString(" | ") { it.text } else "(not logged)"
                 trace("ocr window=${window.id} lines=${screen.nodes.size} ms=${SystemClock.elapsedRealtime() - started} " +
@@ -516,6 +525,7 @@ class OfferMonitorService : AccessibilityService() {
                 )
             )
         }
+        trace("show ${out.result.verdict} announce=${out.announce} pill=${s.overlayEnabled} glow=${s.edgeGlowEnabled} reasons=${out.result.unknownReasons}")
         if (s.overlayEnabled || s.edgeGlowEnabled) {
             overlay.show(
                 overlayText, out.result.verdict, s.overlayPosition,
@@ -578,12 +588,32 @@ class OfferMonitorService : AccessibilityService() {
 
     /** While capturing, one line per decision (frames, OCR passes) in trace.txt, to see why an offer was missed. */
     private fun trace(msg: String) {
-        val dir = recordDir ?: return
+        val dir = recordDir
+        if (dir == null && !settings.developerMode) return
         runCatching {
             val t = java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US).format(java.util.Date())
-            java.io.File(dir, "trace.txt").appendText("$t $msg\n")
+            if (settings.developerMode) synchronized(recentTrace) {
+                recentTrace.addLast("$t $msg")
+                while (recentTrace.size > RECENT_TRACE_LINES) recentTrace.removeFirst()
+            }
+            if (dir != null) java.io.File(dir, "trace.txt").appendText("$t $msg\n")
         }
     }
+
+    /** The latest decisions, in memory only and only with developer options on; written to a file when the user asks. */
+    private val recentTrace = ArrayDeque<String>()
+
+    /** Called from the UI: saves the latest decisions as a zip to share, for an offer that was just missed. */
+    fun saveRecentTrace(): java.io.File? = runCatching {
+        val dir = snapshots.newSessionDir()
+        val s = settings
+        val version = packageManager.getPackageInfo(packageName, 0).versionName
+        val head = "version=$version android=${android.os.Build.VERSION.SDK_INT} monitoring=${s.monitoringEnabled} ocr=${s.ocrEnabled} " +
+            "band=${s.ocrTopPercent}-${s.ocrBottomPercent} screen=${screenHeight()} targets=${s.targetPackages} pill=${s.overlayEnabled} glow=${s.edgeGlowEnabled}"
+        val lines = synchronized(recentTrace) { recentTrace.toList() }
+        java.io.File(dir, "trace.txt").writeText((listOf(head) + lines).joinToString("\n"))
+        SnapshotStore.zipSession(dir, textOnly = true)
+    }.onFailure { Log.w(TAG, "recent trace failed", it) }.getOrNull()
 
     @Volatile private var recording = false
 
