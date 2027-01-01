@@ -160,6 +160,19 @@ fun RulesScreen(s: AppSettings, repo: SettingsRepository, modifier: Modifier) {
                 { v -> upd { it.copy(pickupWaitMinutes = v) } }, valid = { it in 0.0..60.0 })
             Text(tr("Uber's time doesn't include waiting at the restaurant. Set 0 to turn it off.", "Uber 给的时间不含在餐厅等餐的时间。设为 0 即关闭。"),
                 style = MaterialTheme.typography.bodySmall)
+            SwitchRow(
+                tr("Longer wait at peak hours", "高峰期多算等餐时间"), e.peakWaitEnabled, { v -> upd { it.copy(peakWaitEnabled = v) } },
+                tr("Between these times the waiting minutes above are multiplied. 24-hour clock, phone's local time; 17.5 = 5:30 pm.",
+                    "在这段时间里，上面的等餐分钟数会乘以倍数。24 小时制，按手机当地时间；17.5 = 下午 5:30。"),
+            )
+            if (e.peakWaitEnabled) {
+                NumberField(tr("Peak starts (hour)", "高峰开始（点）"), e.peakStartHour,
+                    { v -> upd { it.copy(peakStartHour = v) } }, valid = { it in 0.0..24.0 })
+                NumberField(tr("Peak ends (hour)", "高峰结束（点）"), e.peakEndHour,
+                    { v -> upd { it.copy(peakEndHour = v) } }, valid = { it in 0.0..24.0 })
+                NumberField(tr("Waiting time ×", "等餐时间倍数"), e.peakWaitMultiplier,
+                    { v -> upd { it.copy(peakWaitMultiplier = v) } }, valid = { it in 1.0..10.0 })
+            }
         }
 
         Section(tr("Shop orders", "Shop 购物单")) {

@@ -39,6 +39,10 @@ class SettingsRepository(private val context: Context) {
         val returnMultiplier = doublePreferencesKey("return_distance_multiplier")
         val shopTime = booleanPreferencesKey("shop_time_enabled")
         val pickupWait = doublePreferencesKey("pickup_wait_minutes")
+        val peakWait = booleanPreferencesKey("peak_wait_enabled")
+        val peakStart = doublePreferencesKey("peak_start_hour")
+        val peakEnd = doublePreferencesKey("peak_end_hour")
+        val peakMultiplier = doublePreferencesKey("peak_wait_multiplier")
         val shopPerItem = doublePreferencesKey("shop_minutes_per_item")
         val shopPerItemSeen = booleanPreferencesKey("shop_minutes_per_item_default_05_seen")
         val shopUnits = booleanPreferencesKey("shop_count_units")
@@ -105,6 +109,10 @@ class SettingsRepository(private val context: Context) {
                 returnDistanceMultiplier = this[K.returnMultiplier] ?: e.returnDistanceMultiplier,
                 shopTimeEnabled = this[K.shopTime] ?: e.shopTimeEnabled,
                 pickupWaitMinutes = this[K.pickupWait] ?: e.pickupWaitMinutes,
+                peakWaitEnabled = this[K.peakWait] ?: e.peakWaitEnabled,
+                peakStartHour = this[K.peakStart] ?: e.peakStartHour,
+                peakEndHour = this[K.peakEnd] ?: e.peakEndHour,
+                peakWaitMultiplier = this[K.peakMultiplier] ?: e.peakWaitMultiplier,
                 // The default went from 1.5 to 0.5 (Uber's time already includes most of the shopping), and every install
                 // had the old default saved: replace a saved 1.5 once.
                 shopMinutesPerItem = (this[K.shopPerItem] ?: e.shopMinutesPerItem)
@@ -186,6 +194,10 @@ class SettingsRepository(private val context: Context) {
             p[K.returnMultiplier] = e.returnDistanceMultiplier
             p[K.shopTime] = e.shopTimeEnabled
             p[K.pickupWait] = e.pickupWaitMinutes
+            p[K.peakWait] = e.peakWaitEnabled
+            p[K.peakStart] = e.peakStartHour
+            p[K.peakEnd] = e.peakEndHour
+            p[K.peakMultiplier] = e.peakWaitMultiplier
             p[K.shopPerItem] = e.shopMinutesPerItem
             p[K.shopPerItemSeen] = true
             p[K.shopUnits] = e.shopCountUnits

@@ -20,7 +20,11 @@ import kotlin.math.max
  * Simple rule (PER_KM_PER_MINUTE): required pay = max(km × minPerKm, minutes × minPerMinute)
  * With a return trip, its km and minutes are added to both.
  */
-class OfferEvaluator(private val settings: EvaluatorSettings = EvaluatorSettings()) {
+class OfferEvaluator(
+    private val settings: EvaluatorSettings = EvaluatorSettings(),
+    /** Local time of day in hours (17.5 = 5:30 pm) of a timestamp; the phone's own time zone by default. */
+    private val localHour: (Long) -> Double = ::phoneLocalHour,
+) {
 
     fun evaluate(
         offer: DeliveryOffer,
@@ -32,8 +36,9 @@ class OfferEvaluator(private val settings: EvaluatorSettings = EvaluatorSettings
     fun withExtraTime(offer: DeliveryOffer): DeliveryOffer {
         val o = withShopTime(offer)
         val min = o.durationMinutes ?: return o
-        if (settings.pickupWaitMinutes <= 0 || min <= 0) return o // a zero/negative time stays implausible
-        return o.copy(durationMinutes = min + settings.pickupWaitMinutes)
+        val wait = settings.waitMinutesAt(localHour(offer.timestamp))
+        if (wait <= 0 || min <= 0) return o // a zero/negative time stays implausible
+        return o.copy(durationMinutes = min + wait)
     }
 
     /** Shop orders: Uber's time doesn't include picking the items, so add item count × minutes per item. */
@@ -152,4 +157,9 @@ class OfferEvaluator(private val settings: EvaluatorSettings = EvaluatorSettings
         val min = offer.durationMinutes ?: return null
         return ReturnTrip(km * extra, min * extra)
     }
+}
+
+private fun phoneLocalHour(timeMs: Long): Double {
+    val c = java.util.Calendar.getInstance().apply { timeInMillis = timeMs }
+    return c.get(java.util.Calendar.HOUR_OF_DAY) + c.get(java.util.Calendar.MINUTE) / 60.0
 }

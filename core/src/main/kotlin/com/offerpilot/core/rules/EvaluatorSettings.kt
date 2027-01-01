@@ -64,6 +64,12 @@ data class EvaluatorSettings(
     val outOfTownReturnTrip: Boolean = false,
     /** Waiting at the restaurant, added to every offer's time (Uber's time doesn't include it). */
     val pickupWaitMinutes: Double = 2.0,
+    /** Restaurants are slower at rush hour: between the two times below, [pickupWaitMinutes] is multiplied. */
+    val peakWaitEnabled: Boolean = true,
+    /** Local time of day in hours (17.5 = 5:30 pm); start included, end not. A start after the end runs past midnight. */
+    val peakStartHour: Double = 17.0,
+    val peakEndHour: Double = 19.0,
+    val peakWaitMultiplier: Double = 1.5,
     /** Shop orders: add item count × [shopMinutesPerItem] minutes of shopping to the trip time. */
     val shopTimeEnabled: Boolean = true,
     val shopMinutesPerItem: Double = 0.5,
@@ -84,6 +90,16 @@ data class EvaluatorSettings(
 ) {
     val vehicleCostPerKm: Double
         get() = (fuelLitersPer100Km * fuelPricePerLiter + maintenancePer100Km) / 100.0
+
+    /** Whether a local time of day (in hours) falls in the rush hours. Equal start and end = never. */
+    fun isPeak(hour: Double): Boolean = when {
+        !peakWaitEnabled || peakStartHour == peakEndHour -> false
+        peakStartHour < peakEndHour -> hour >= peakStartHour && hour < peakEndHour
+        else -> hour >= peakStartHour || hour < peakEndHour
+    }
+
+    /** Minutes of waiting for the food at a local time of day (in hours). */
+    fun waitMinutesAt(hour: Double): Double = pickupWaitMinutes * (if (isPeak(hour)) peakWaitMultiplier else 1.0)
 
     /** Target net hourly converted to per minute. */
     val netPerMinute: Double get() = targetNetHourly / 60.0

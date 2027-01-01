@@ -93,7 +93,7 @@ object OfferStats {
         val judged = records.mapNotNull { r ->
             val offer = DeliveryOffer(
                 offerId = "h${r.timeMs}", estimatedPayout = r.price, distanceKm = r.km, durationMinutes = r.minutes,
-                timestamp = 0L, source = OfferSource.MOCK, confidence = 1f, shopItems = r.shopItems, shopUnits = r.shopUnits,
+                timestamp = r.timeMs, source = OfferSource.MOCK, confidence = 1f, shopItems = r.shopItems, shopUnits = r.shopUnits,
             )
             val e = ev.evaluate(offer)
             if (!e.isConclusive) null else JudgedRecord(r, e.verdict, e.ratio ?: 0.0, e.netHourly ?: 0.0)

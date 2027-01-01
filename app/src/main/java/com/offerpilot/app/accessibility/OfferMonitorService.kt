@@ -183,15 +183,29 @@ class OfferMonitorService : AccessibilityService() {
             else -> false
         }
         if (!relevant) return
-        scheduleRead(READ_INTERVAL_MS)
+        // A window change is looked at right away. Plain content changes (the map redraws all the time) don't cut a back-off
+        // short below the idle interval, to save battery.
+        val backingOff = event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED && inBackOff
+        scheduleRead(if (backingOff) OCR_IDLE_INTERVAL_MS else READ_INTERVAL_MS)
     }
 
+    private var readDueAt = 0L
+    /** The pending read was scheduled by the OCR back-off. */
+    @Volatile private var inBackOff = false
+
+    /**
+     * One read is pending at a time and the earliest request wins. (It used to be the first request: a read scheduled by
+     * the back-off, up to [OCR_FOREIGN_IDLE_INTERVAL_MS] away, swallowed every window event in between, so an offer that
+     * appeared meanwhile was not looked at.)
+     */
     private fun scheduleRead(delayMs: Long) {
         workHandler.post {
-            if (!readScheduled) {
-                readScheduled = true
-                workHandler.postDelayed(readRunnable, delayMs)
-            }
+            val due = SystemClock.uptimeMillis() + delayMs
+            if (readScheduled && readDueAt <= due) return@post
+            workHandler.removeCallbacks(readRunnable)
+            readScheduled = true
+            readDueAt = due
+            workHandler.postAtTime(readRunnable, due)
         }
     }
 
@@ -201,6 +215,7 @@ class OfferMonitorService : AccessibilityService() {
         if (!s.monitoringEnabled && recordDir == null) return
         if (s.targetPackages.isEmpty() || !s.consentAccepted) return
         val now = System.currentTimeMillis()
+        inBackOff = false
         try {
             val read = reader.read(s.targetPackages, now)
             MonitorState.update { it.copy(targetInForeground = read != null) }
@@ -224,6 +239,7 @@ class OfferMonitorService : AccessibilityService() {
                 // Don't treat this as a normal frame: that used to drop the OCR in flight, and if Uber sent no further
                 // events (it often doesn't while an offer is up), a popup that appeared now was never read.
                 val since = SystemClock.elapsedRealtime() - (lastOcrAtFor[candidate.id] ?: 0L)
+                inBackOff = true
                 scheduleRead((idleInterval(candidate.id) - since).coerceAtLeast(READ_INTERVAL_MS))
                 return
             }
@@ -272,7 +288,10 @@ class OfferMonitorService : AccessibilityService() {
         // is only read every [idleInterval] (the caller's back-off). A wrong window can't block the right one.
         foreignWindowIds = read.opaqueWindows.mapTo(HashSet()) { it.id }
         val candidates = read.opaqueWindows + listOfNotNull(app)
-        return candidates.sortedWith(compareBy({ !ocrAllowed(it.id) }, { lastOcrAtFor[it.id] ?: 0L })).firstOrNull()
+        // All backing off: the one whose wait ends first, so Uber's own screen (2 s) doesn't wait for a foreign window (15 s).
+        return candidates.sortedWith(compareBy({ !ocrAllowed(it.id) }, {
+            (lastOcrAtFor[it.id] ?: 0L) + if (ocrAllowed(it.id)) 0L else idleInterval(it.id)
+        })).firstOrNull()
     }
 
     /** Unreadable window id → number of consecutive OCR passes that found no offer. */
