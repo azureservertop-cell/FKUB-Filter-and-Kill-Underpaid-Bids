@@ -95,6 +95,14 @@ class SnapshotStore(private val service: AccessibilityService) {
         files.filter { it.nameWithoutExtension !in keepNames }.forEach { it.delete() }
     }
 
+    /** Behaviour log (only while the user has it turned on). Two files at most, about 2 MB together. */
+    fun appendBehavior(line: String) {
+        val d = File(dir, BEHAVIOR_DIR).apply { mkdirs() }
+        val f = File(d, "log.txt")
+        if (f.length() > 1_000_000) f.copyTo(File(d, "log-old.txt"), overwrite = true).also { f.delete() }
+        f.appendText(SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date()) + " " + line + "\n")
+    }
+
     fun newSessionDir(): File =
         File(dir, "session-" + SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())).apply { mkdirs() }
 
@@ -103,6 +111,7 @@ class SnapshotStore(private val service: AccessibilityService) {
     companion object {
         const val UNREADABLE_DIR = "session-unreadable"
         const val UNREADABLE_MAX = 100
+        const val BEHAVIOR_DIR = "session-behavior"
 
         /**
          * Packs a session directory into a zip of the same name (under snapshots/) for one-tap sharing. [textOnly] leaves

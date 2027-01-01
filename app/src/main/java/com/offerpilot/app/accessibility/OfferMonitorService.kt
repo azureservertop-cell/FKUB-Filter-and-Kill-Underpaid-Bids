@@ -154,9 +154,27 @@ class OfferMonitorService : AccessibilityService() {
                 if (::sounds.isInitialized) sounds.prepare(s.tierSounds)
                 workHandler.post { rebuildPipeline(s) }
                 if (old.debugMode != s.debugMode || buttonCallback == null) updateAccessibilityButton(s.debugMode)
+                if (old.behaviorLog != s.behaviorLog) watchTaps(s.behaviorLog)
                 if (!s.monitoringEnabled) clearOutputs()
             }
         }
+    }
+
+    /** Taps in the watched app are only reported to us while the behaviour log is on. */
+    private fun watchTaps(on: Boolean) {
+        workHandler.post { behaviorLog = com.offerpilot.core.tracking.BehaviorLog(); if (on) behavior { listOf("LOG STARTED") } }
+        val info = serviceInfo ?: return
+        info.eventTypes = if (on) info.eventTypes or AccessibilityEvent.TYPE_VIEW_CLICKED
+        else info.eventTypes and AccessibilityEvent.TYPE_VIEW_CLICKED.inv()
+        serviceInfo = info
+    }
+
+    private var behaviorLog = com.offerpilot.core.tracking.BehaviorLog()
+
+    /** Worker thread. Debug only: what happened to each offer, and on- / offline changes. */
+    private fun behavior(f: com.offerpilot.core.tracking.BehaviorLog.() -> List<String>) {
+        if (!settings.behaviorLog) return
+        runCatching { behaviorLog.f().forEach { snapshots.appendBehavior(it) } }.onFailure { Log.w(TAG, "behaviour log failed", it) }
     }
 
     private fun rebuildPipeline(s: AppSettings) {
@@ -180,6 +198,15 @@ class OfferMonitorService : AccessibilityService() {
             lastScrollAt = SystemClock.elapsedRealtime()
             if (::overlay.isInitialized) overlay.hideCards()
             scheduleRead(LIST_SETTLE_MS)
+            return
+        }
+        if (event.eventType == AccessibilityEvent.TYPE_VIEW_CLICKED) {
+            // Only delivered while the behaviour log is on. Kept: short button labels of the watched app, without digits.
+            if (settings.behaviorLog && event.packageName?.toString() in settings.targetPackages) {
+                val label = (event.text.joinToString(" ").ifBlank { event.contentDescription?.toString().orEmpty() }).trim()
+                val shown = if (label.length in 1..25 && label.none { it.isDigit() }) label else "(other)"
+                workHandler.post { behavior { listOf(onTap(shown, System.currentTimeMillis())) } }
+            }
             return
         }
         val relevant = when (event.eventType) {
@@ -405,6 +432,14 @@ class OfferMonitorService : AccessibilityService() {
                 // verdict blink off: while an offer is shown, only the second miss in a row hides it.
                 val blip = adapted is AdapterResult.NoOffer && pipeline.tracker.activeOffer != null && ocrNoOfferStreak == 0
                 ocrNoOfferStreak = if (adapted is AdapterResult.NoOffer) ocrNoOfferStreak + 1 else 0
+                // Foreign windows are left out: only the watched app's own screens tell its state.
+                val at = System.currentTimeMillis()
+                if (adapted is AdapterResult.Offer && adapted.complete) {
+                    val o = adapted.offer
+                    behavior { onOffer("${o.estimatedPayout}/${o.distanceKm}km/${o.durationMinutes}min", screen.nodes.map { it.text }, at) }
+                } else if (adapted is AdapterResult.NoOffer && window.id !in foreignWindowIds) {
+                    behavior { onScreen(screen.nodes.map { it.text }, at) }
+                }
                 if (found) offerWindowId = window.id else if (ocrNoOfferStreak >= 2) offerWindowId = null
                 // The text read is only traced for the watched app's own window or when it is an offer card
                 val text = if (found || window.id !in foreignWindowIds) screen.nodes.joinToString(" | ") { it.text } else "(not logged)"

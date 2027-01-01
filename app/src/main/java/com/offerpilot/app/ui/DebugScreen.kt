@@ -65,7 +65,7 @@ fun DebugScreen(s: AppSettings, repo: SettingsRepository, modifier: Modifier) {
             color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall,
         )
         TextButton(onClick = {
-            upd { it.copy(developerMode = false, debugMode = false, autoSnapshot = false, logUnreadable = false, snapshotScreenshot = false) }
+            upd { it.copy(developerMode = false, debugMode = false, autoSnapshot = false, logUnreadable = false, snapshotScreenshot = false, behaviorLog = false) }
         }) { Text(tr("Turn off developer options", "关闭开发者选项")) }
         Section(tr("Target app (advanced)", "目标应用（高级）")) {
             androidx.compose.material3.OutlinedTextField(
@@ -88,6 +88,23 @@ fun DebugScreen(s: AppSettings, repo: SettingsRepository, modifier: Modifier) {
                 onClick = { OfferMonitorService.instance?.saveRecentTrace()?.let { share(ctx, it); refresh++ } },
                 enabled = status.serviceConnected, modifier = Modifier.fillMaxWidth(),
             ) { Text(tr("Share the last few minutes", "发送最近几分钟的记录")) }
+        }
+
+        Section(tr("Behaviour log (auto-offline)", "行为记录（查自动下线）")) {
+            SwitchRow(
+                tr("Log what I do and how Uber reacts", "记录我的操作和 Uber 的反应"), s.behaviorLog, { v -> upd { it.copy(behaviorLog = v) } },
+                tr("For each offer: how long it was shown and whether it was taken; each time you go offline or online, and how many offers in a row were not taken before it. It only watches and never taps. Saved on this phone until you delete it; it can contain addresses shown on screen.",
+                    "记下每一单显示了多久、有没有接，以及每次下线、上线的时间，和下线前连续没接几单。只观察，不会替你点。保存在手机上直到你删除，里面可能有屏幕上的地址。"),
+            )
+            val logDir = File(dir, SnapshotStore.BEHAVIOR_DIR)
+            // `now` ticks, so the list stays current while this page is open
+            val offline = remember(now / 5_000, refresh) {
+                runCatching { File(logDir, "log.txt").readLines().filter { " OFFLINE " in it }.takeLast(8) }.getOrDefault(emptyList())
+            }
+            offline.forEach { Text(it.substringBefore(" screen:"), style = MaterialTheme.typography.bodySmall) }
+            OutlinedButton(onClick = { share(ctx, SnapshotStore.zipSession(logDir, textOnly = true)) }, enabled = File(logDir, "log.txt").exists()) {
+                Text(tr("Share the behaviour log", "发送行为记录"))
+            }
         }
 
         Section(tr("Continuous capture (Phase 0 feasibility check)", "持续抓取（Phase 0 可行性验证）")) {

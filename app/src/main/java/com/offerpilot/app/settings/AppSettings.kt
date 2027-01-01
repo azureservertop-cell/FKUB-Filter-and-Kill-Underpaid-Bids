@@ -92,6 +92,8 @@ data class AppSettings(
     val snapshotScreenshot: Boolean = false,
     /** Save a log entry (read text, OCR lines, why it failed) every time an offer is shown as "Unreadable". Off until the user turns it on. */
     val logUnreadable: Boolean = false,
+    /** Debug: log how each offer ended and when the driver went on- or offline (see BehaviorLog). Off until turned on. */
+    val behaviorLog: Boolean = false,
     /** Keep price / km / minutes of every recognised offer for the Stats tab. */
     val historyEnabled: Boolean = true,
     /** Your cities for the out-of-town alert, comma or semicolon separated. Blank = the fuel-price city. */

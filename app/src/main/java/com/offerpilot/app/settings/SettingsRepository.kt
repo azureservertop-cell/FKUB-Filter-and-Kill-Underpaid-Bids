@@ -66,6 +66,7 @@ class SettingsRepository(private val context: Context) {
         val history = booleanPreferencesKey("history_enabled")
         val homeCities = stringPreferencesKey("home_cities")
         val ocrTop = intPreferencesKey("ocr_top_percent")
+        val behaviorLog = booleanPreferencesKey("behavior_log")
         val ocrBottom = intPreferencesKey("ocr_bottom_percent")
         val developer = booleanPreferencesKey("developer_mode")
         val consent = booleanPreferencesKey("consent_v1")
@@ -163,6 +164,7 @@ class SettingsRepository(private val context: Context) {
             historyEnabled = this[K.history] ?: d.historyEnabled,
             homeCities = this[K.homeCities] ?: d.homeCities,
             ocrTopPercent = this[K.ocrTop] ?: d.ocrTopPercent,
+            behaviorLog = this[K.behaviorLog] ?: d.behaviorLog,
             ocrBottomPercent = this[K.ocrBottom] ?: d.ocrBottomPercent,
             developerMode = this[K.developer] ?: d.developerMode,
             consentAccepted = this[K.consent] ?: d.consentAccepted,
@@ -226,6 +228,7 @@ class SettingsRepository(private val context: Context) {
             p[K.history] = n.historyEnabled
             p[K.homeCities] = n.homeCities
             p[K.ocrTop] = n.ocrTopPercent
+            p[K.behaviorLog] = n.behaviorLog
             p[K.ocrBottom] = n.ocrBottomPercent
             p[K.developer] = n.developerMode
             p[K.consent] = n.consentAccepted
