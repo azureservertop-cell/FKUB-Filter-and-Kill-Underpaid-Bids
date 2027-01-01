@@ -731,3 +731,18 @@ class PriceSecondOpinionTest {
         assertEquals(11.1, o2.distanceKm)
     }
 }
+
+/** User report 2027-01-01: a Delivery card with "Must verify ID" and an "I'm interested" button instead of "Accept". */
+class InterestedOfferTest {
+    private fun read(vararg lines: String) = UberDriverAdapter().extract(
+        ScreenText(UBER, lines.map { TextNode(it) }, 1_000L, OfferSource.OCR))
+
+    @Test fun interested_button_card_is_read() {
+        val r = read("LONDON", "JUNCTION", "DUNDAS ST", "ARGYLE", "Delivery", "CA$11.45", "including estimated tip", "Must verify ID",
+            "17 min (7.4 km) total", "Encore Fuels (The Corner Store)", "Fellner Ave & Langmuir Ave, London", "I'm interested")
+        val o = assertIs<AdapterResult.Offer>(r).offer
+        assertEquals(11.45, o.estimatedPayout); assertEquals(7.4, o.distanceKm); assertEquals(17.0, o.durationMinutes)
+        assertTrue(OfferEvaluator().evaluate(o).isConclusive)
+        assertEquals("London", o.dropoffCity)
+    }
+}
