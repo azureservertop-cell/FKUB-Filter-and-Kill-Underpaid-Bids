@@ -748,6 +748,14 @@ class InterestedOfferTest {
     private fun read(vararg lines: String) = UberDriverAdapter().extract(
         ScreenText(UBER, lines.map { TextNode(it) }, 1_000L, OfferSource.OCR))
 
+    /** Reported as missed on 2027-01-01 18:00; the screen was never read then, the text is fine. */
+    @Test fun whole_dollar_exclusive_card_is_read() {
+        val o = assertIs<AdapterResult.Offer>(read("ARGYLE PARK", "Delivery", "Exclusive", "CA$4", "including estimated tip",
+            "16 min (4.8 km) total", "Store (1950 Dundas)", "Cartier Rd & Champlain Cres,", "London", "Accept")).offer
+        assertEquals(4.0, o.estimatedPayout); assertEquals(4.8, o.distanceKm); assertEquals(16.0, o.durationMinutes)
+        assertTrue(OfferEvaluator().evaluate(o).isConclusive)
+    }
+
     @Test fun interested_button_card_is_read() {
         val r = read("LONDON", "JUNCTION", "DUNDAS ST", "ARGYLE", "Delivery", "CA$11.45", "including estimated tip", "Must verify ID",
             "17 min (7.4 km) total", "Encore Fuels (The Corner Store)", "Fellner Ave & Langmuir Ave, London", "I'm interested")

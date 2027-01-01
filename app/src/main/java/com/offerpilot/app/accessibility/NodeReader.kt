@@ -72,12 +72,32 @@ class NodeReader(private val service: AccessibilityService) {
             }
     }
 
+    /** Windows seen to belong to the watched app (window id → package). Ids are never reused while the phone is on. */
+    private val knownWindows = LinkedHashMap<Int, String>()
+
+    /** For the trace: every window on screen, without naming other apps. */
+    fun describeWindows(): String = runCatching { service.windows }.getOrNull().orEmpty().joinToString(" ") { w ->
+        val r = Rect(); w.getBoundsInScreen(r)
+        val root = runCatching { w.root }.getOrNull()
+        "${w.id}t${w.type}[${r.toShortString()}]" + if (root == null) "null" else if (root.packageName == null) "noname" else ""
+    }.ifEmpty { "none" }
+
     fun read(targets: Set<String>, now: Long): ScreenRead? {
         val roots = targetRoots(targets)
-        if (roots.isEmpty()) return null
-        val windows = roots.mapNotNull { (w, _) ->
-            w?.let { val r = Rect(); it.getBoundsInScreen(r); TargetWindow(it.id, r, it.type == AccessibilityWindowInfo.TYPE_APPLICATION) }
+        val readable = roots.mapNotNull { (w, root) ->
+            w?.let {
+                knownWindows[it.id] = root.packageName.toString()
+                while (knownWindows.size > 50) knownWindows.remove(knownWindows.keys.first())
+                val r = Rect(); it.getBoundsInScreen(r); TargetWindow(it.id, r, it.type == AccessibilityWindowInfo.TYPE_APPLICATION)
+            }
         }
+        // The system sometimes returns no content for the watched app's own window. It is still that app's window (same id),
+        // so keep it: otherwise the app looks closed and a card on it is not read.
+        val mute = runCatching { service.windows }.getOrNull().orEmpty().filter { w ->
+            knownWindows[w.id] in targets && readable.none { it.id == w.id } && runCatching { w.root }.getOrNull()?.packageName == null
+        }.map { val r = Rect(); it.getBoundsInScreen(r); TargetWindow(it.id, r, it.type == AccessibilityWindowInfo.TYPE_APPLICATION) }
+        val windows = readable + mute
+        if (roots.isEmpty() && mute.isEmpty()) return null
         val nodes = ArrayList<TextNode>(128)
         var count = 0
         val rect = Rect()
@@ -99,7 +119,8 @@ class NodeReader(private val service: AccessibilityService) {
             }
         }
         for ((_, root) in roots) walk(root, 0)
-        val pkg = roots.first().second.packageName?.toString() ?: return null
-        return ScreenRead(ScreenText(pkg, nodes, now, OfferSource.ACCESSIBILITY), windows, count, opaqueWindows())
+        val pkg = roots.firstOrNull()?.second?.packageName?.toString() ?: mute.firstOrNull()?.let { knownWindows[it.id] } ?: return null
+        return ScreenRead(ScreenText(pkg, nodes, now, OfferSource.ACCESSIBILITY), windows, count,
+            opaqueWindows().filter { o -> mute.none { it.id == o.id } })
     }
 }

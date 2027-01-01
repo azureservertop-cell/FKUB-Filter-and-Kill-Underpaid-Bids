@@ -68,6 +68,8 @@ class OfferMonitorService : AccessibilityService() {
         private const val RECORD_SCREENSHOT_DELAY_MS = 350L
         /** Minimum gap between two OCR screenshots (the system also rate-limits takeScreenshot). */
         private const val OCR_MIN_INTERVAL_MS = 800L
+        /** How long to keep looking for the watched app after it was last seen. */
+        private const val KEEP_LOOKING_MS = 30 * 60_000L
         /** A screenshot or recognition that takes longer than this is given up. */
         private const val OCR_TIMEOUT_MS = 6_000L
         /** About the last five to ten minutes. */
@@ -204,6 +206,11 @@ class OfferMonitorService : AccessibilityService() {
     @Volatile private var lastEventAt = 0L
     @Volatile private var lastTargetEventAt = 0L
 
+    /** When a window of the watched app was last seen. */
+    private var targetSeenAt = 0L
+    private var lastNullWindows = ""
+    private var nullFrames = 0
+
     private var readDueAt = 0L
     /** The pending read was scheduled by the OCR back-off. */
     @Volatile private var inBackOff = false
@@ -234,13 +241,19 @@ class OfferMonitorService : AccessibilityService() {
         try {
             val read = reader.read(s.targetPackages, now)
             MonitorState.update { it.copy(targetInForeground = read != null) }
+            // Don't rely on events alone. Record of 2027-01-01: Uber's window was unreadable for one moment, no event followed for
+            // 41 s, and an offer shown in that time was never looked at. So look again every 2 s while Uber is in use.
+            if (read != null) targetSeenAt = now
+            if (now - targetSeenAt < KEEP_LOOKING_MS) scheduleRead(OCR_IDLE_INTERVAL_MS)
             if (recordDir != null && read != null) recordFrame(read, now)
             if (!s.monitoringEnabled) return
 
             if (read == null) {
                 frameGeneration++
                 offerWindowId = null
-                trace("frame: no readable window of the watched app")
+                val windows = reader.describeWindows()
+                if (windows != lastNullWindows || ++nullFrames % 15 == 0) trace("frame: no window of the watched app, windows=$windows")
+                lastNullWindows = windows
                 overlay.hideCards()
                 handle(pipeline.processResult(AdapterResult.NoOffer, now), s, now)
                 return
