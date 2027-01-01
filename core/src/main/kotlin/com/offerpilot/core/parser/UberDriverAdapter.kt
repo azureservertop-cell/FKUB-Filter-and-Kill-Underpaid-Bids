@@ -348,7 +348,7 @@ data class UberAdapterConfig(
      */
     val targetPackages: Set<String> = setOf("com.ubercab.driver"),
     /** Accept button text ("Accept" seen on a real device; others pending). Only raises confidence / detects multiple offers, never tapped. */
-    val acceptKeywords: List<String> = listOf("Accept", "Match", "Tap to accept", "接受", "接单"),
+    val acceptKeywords: List<String> = listOf("Accept", "Match", "Tap to accept", "I'm interested", "I’m interested", "接受", "接单"),
     /** Text that only appears on an offer card (seen on a real device). Used with [acceptKeywords] to tell offers from history screens. */
     val offerMarkerKeywords: List<String> = listOf("including estimated tip", "estimated tip"),
     /** Text that marks a Shop order ("Shop & Deliver" seen on a real device, 2026-11-21); its card shows "8 items (8 units)". */
