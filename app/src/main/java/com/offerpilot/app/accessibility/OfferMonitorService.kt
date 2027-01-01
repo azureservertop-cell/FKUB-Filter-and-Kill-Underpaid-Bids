@@ -134,6 +134,8 @@ class OfferMonitorService : AccessibilityService() {
         snapshots = SnapshotStore(this)
         ocr = ScreenOcr(this) { r -> workHandler.post(r) }
         MonitorState.update { it.copy(serviceConnected = true) }
+        connectedAt = System.currentTimeMillis()
+        trace("service connected")
 
         val repo = (application as OfferPilotApp).settings
         // Auto fuel price: check hourly; the updater itself refreshes at most every 12 h.
@@ -162,7 +164,11 @@ class OfferMonitorService : AccessibilityService() {
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
-        if (event == null || !(settings.monitoringEnabled || recording)) return
+        if (event == null) return
+        eventsSeen++
+        lastEventAt = System.currentTimeMillis()
+        if (event.packageName?.toString() in settings.targetPackages) { targetEventsSeen++; lastTargetEventAt = lastEventAt }
+        if (!(settings.monitoringEnabled || recording)) return
         if (settings.targetPackages.isEmpty() || !settings.consentAccepted) return // no app picked or no consent yet: read nothing
         if (!::workHandler.isInitialized) return
         // Events from other apps are only used to notice that the user left Uber; their content is never read.
@@ -190,6 +196,13 @@ class OfferMonitorService : AccessibilityService() {
         val backingOff = event.eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED && inBackOff
         scheduleRead(if (backingOff) OCR_IDLE_INTERVAL_MS else READ_INTERVAL_MS)
     }
+
+    // Counters for the "last few minutes" report: whether events reach the service at all. No content.
+    @Volatile private var connectedAt = 0L
+    @Volatile private var eventsSeen = 0L
+    @Volatile private var targetEventsSeen = 0L
+    @Volatile private var lastEventAt = 0L
+    @Volatile private var lastTargetEventAt = 0L
 
     private var readDueAt = 0L
     /** The pending read was scheduled by the OCR back-off. */
@@ -394,8 +407,8 @@ class OfferMonitorService : AccessibilityService() {
             Log.w(TAG, "ocr handling failed", t)
         }
         // Uber doesn't always emit events while the popup is up: look again so we notice it closing or changing.
-        // After a few passes without an offer (e.g. a non-offer screen), stop polling and wait for the next window event.
-        if (found || (opaqueMisses[window.id] ?: 0) < OPAQUE_MAX_MISSES) scheduleRead(OCR_MIN_INTERVAL_MS)
+        // After a few passes without an offer, look less often, but don't stop: a card can appear without any event.
+        scheduleRead(if (found || (opaqueMisses[window.id] ?: 0) < OPAQUE_MAX_MISSES) OCR_MIN_INTERVAL_MS else OCR_IDLE_INTERVAL_MS)
     }
 
     /** Offer lists get per-card badges; everything else goes through the popup tracker. */
@@ -589,18 +602,18 @@ class OfferMonitorService : AccessibilityService() {
     /** While capturing, one line per decision (frames, OCR passes) in trace.txt, to see why an offer was missed. */
     private fun trace(msg: String) {
         val dir = recordDir
-        if (dir == null && !settings.developerMode) return
         runCatching {
             val t = java.text.SimpleDateFormat("HH:mm:ss.SSS", java.util.Locale.US).format(java.util.Date())
-            if (settings.developerMode) synchronized(recentTrace) {
-                recentTrace.addLast("$t $msg")
+            synchronized(recentTrace) {
+                // Text read from the screen (it can hold addresses) is only kept with developer options on.
+                recentTrace.addLast(t + " " + if (settings.developerMode) msg else msg.substringBefore(" text=").substringBefore("second opinion:"))
                 while (recentTrace.size > RECENT_TRACE_LINES) recentTrace.removeFirst()
             }
             if (dir != null) java.io.File(dir, "trace.txt").appendText("$t $msg\n")
         }
     }
 
-    /** The latest decisions, in memory only and only with developer options on; written to a file when the user asks. */
+    /** The latest decisions, in memory only; written to a file when the user asks. */
     private val recentTrace = ArrayDeque<String>()
 
     /** Called from the UI: saves the latest decisions as a zip to share, for an offer that was just missed. */
@@ -610,8 +623,12 @@ class OfferMonitorService : AccessibilityService() {
         val version = packageManager.getPackageInfo(packageName, 0).versionName
         val head = "version=$version android=${android.os.Build.VERSION.SDK_INT} monitoring=${s.monitoringEnabled} ocr=${s.ocrEnabled} " +
             "band=${s.ocrTopPercent}-${s.ocrBottomPercent} screen=${screenHeight()} targets=${s.targetPackages} pill=${s.overlayEnabled} glow=${s.edgeGlowEnabled}"
+        fun at(ms: Long) = if (ms == 0L) "never" else java.text.SimpleDateFormat("HH:mm:ss", java.util.Locale.US).format(java.util.Date(ms))
+        val health = "saved=${at(System.currentTimeMillis())} connected=${at(connectedAt)} events=$eventsSeen last=${at(lastEventAt)} " +
+            "targetEvents=$targetEventsSeen last=${at(lastTargetEventAt)} consent=${s.consentAccepted} developer=${s.developerMode} " +
+            "readPending=$readScheduled ocrInFlight=$ocrInFlight lastError=${ocr.lastError}"
         val lines = synchronized(recentTrace) { recentTrace.toList() }
-        java.io.File(dir, "trace.txt").writeText((listOf(head) + lines).joinToString("\n"))
+        java.io.File(dir, "trace.txt").writeText((listOf(head, health) + lines).joinToString("\n"))
         SnapshotStore.zipSession(dir, textOnly = true)
     }.onFailure { Log.w(TAG, "recent trace failed", it) }.getOrNull()
 
