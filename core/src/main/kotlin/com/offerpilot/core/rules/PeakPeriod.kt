@@ -12,6 +12,9 @@ data class PeakPeriod(val startHour: Double = 17.0, val endHour: Double = 19.0, 
     }
 
     companion object {
+        /** Few staff and long drive-through lines at night. */
+        val NIGHT = PeakPeriod(0.0, 8.0, 2.0)
+
         /** For storage: "17.0,19.0,1.5;23.0,5.0,2.0"; an empty text is an empty list. */
         fun format(periods: List<PeakPeriod>): String = periods.joinToString(";") { "${it.startHour},${it.endHour},${it.multiplier}" }
 

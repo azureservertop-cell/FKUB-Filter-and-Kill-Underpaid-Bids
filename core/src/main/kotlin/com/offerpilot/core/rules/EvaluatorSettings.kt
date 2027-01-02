@@ -66,7 +66,7 @@ data class EvaluatorSettings(
     val pickupWaitMinutes: Double = 2.0,
     /** Restaurants are slower at some hours (dinner rush, few staff at night): then [pickupWaitMinutes] is multiplied. */
     val peakWaitEnabled: Boolean = true,
-    val peakPeriods: List<PeakPeriod> = listOf(PeakPeriod()),
+    val peakPeriods: List<PeakPeriod> = listOf(PeakPeriod(), PeakPeriod.NIGHT),
     /** Shop orders: add item count × [shopMinutesPerItem] minutes of shopping to the trip time. */
     val shopTimeEnabled: Boolean = true,
     val shopMinutesPerItem: Double = 0.5,

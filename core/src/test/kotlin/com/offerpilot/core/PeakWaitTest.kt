@@ -28,6 +28,14 @@ class PeakWaitTest {
     }
 
     @Test
+    fun default_night_is_midnight_to_8_with_double_the_wait() {
+        assertEquals(22.0, minutesAt(23.99))
+        assertEquals(24.0, minutesAt(0.0))
+        assertEquals(24.0, minutesAt(7.99))
+        assertEquals(22.0, minutesAt(8.0))
+    }
+
+    @Test
     fun switch_off_empty_range_and_no_wait() {
         assertEquals(22.0, minutesAt(18.0, EvaluatorSettings(peakWaitEnabled = false)))
         assertEquals(22.0, minutesAt(18.0, EvaluatorSettings(peakPeriods = listOf(PeakPeriod(18.0, 18.0)))))

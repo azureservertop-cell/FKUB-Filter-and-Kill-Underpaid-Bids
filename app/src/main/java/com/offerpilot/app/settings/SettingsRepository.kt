@@ -41,8 +41,9 @@ class SettingsRepository(private val context: Context) {
         val shopTime = booleanPreferencesKey("shop_time_enabled")
         val pickupWait = doublePreferencesKey("pickup_wait_minutes")
         val peakWait = booleanPreferencesKey("peak_wait_enabled")
-        val peakPeriods = stringPreferencesKey("peak_periods")
-        // One period only (0.1.107 to 0.1.111); read once to carry it over.
+        val peakPeriods = stringPreferencesKey("peak_periods_v2")
+        // Older builds, before the night period was a default; read once to carry the driver's periods over and add it.
+        val peakPeriodsV1 = stringPreferencesKey("peak_periods") // 0.1.112
         val peakStart = doublePreferencesKey("peak_start_hour")
         val peakEnd = doublePreferencesKey("peak_end_hour")
         val peakMultiplier = doublePreferencesKey("peak_wait_multiplier")
@@ -114,9 +115,9 @@ class SettingsRepository(private val context: Context) {
                 shopTimeEnabled = this[K.shopTime] ?: e.shopTimeEnabled,
                 pickupWaitMinutes = this[K.pickupWait] ?: e.pickupWaitMinutes,
                 peakWaitEnabled = this[K.peakWait] ?: e.peakWaitEnabled,
-                peakPeriods = this[K.peakPeriods]?.let { PeakPeriod.parse(it) } ?: PeakPeriod().let { one ->
+                peakPeriods = this[K.peakPeriods]?.let { PeakPeriod.parse(it) } ?: (this[K.peakPeriodsV1]?.let { PeakPeriod.parse(it) } ?: PeakPeriod().let { one ->
                     listOf(PeakPeriod(this[K.peakStart] ?: one.startHour, this[K.peakEnd] ?: one.endHour, this[K.peakMultiplier] ?: one.multiplier))
-                },
+                }).let { old -> (old + PeakPeriod.NIGHT).distinct() },
                 // The default went from 1.5 to 0.5 (Uber's time already includes most of the shopping), and every install
                 // had the old default saved: replace a saved 1.5 once.
                 shopMinutesPerItem = (this[K.shopPerItem] ?: e.shopMinutesPerItem)

@@ -182,7 +182,7 @@ fun RulesScreen(s: AppSettings, repo: SettingsRepository, modifier: Modifier) {
                         }
                     }
                 }
-                OutlinedButton(onClick = { upd { it.copy(peakPeriods = it.peakPeriods + PeakPeriod(23.0, 5.0, 1.5)) } }) {
+                OutlinedButton(onClick = { upd { it.copy(peakPeriods = it.peakPeriods + PeakPeriod(11.0, 13.0, 1.5)) } }) {
                     Text(tr("+ Add a period", "+ 添加时段"))
                 }
             }
