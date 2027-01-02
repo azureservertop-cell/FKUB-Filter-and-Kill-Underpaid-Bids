@@ -197,7 +197,7 @@ class RealShopCardTest {
         assertEquals(8, o.shopItems)
         assertEquals("London", o.dropoffCity)
         assertEquals(com.offerpilot.core.model.OfferKind.MATCH, o.kind)
-        val r = OfferEvaluator().evaluate(o)
+        val r = OfferEvaluator { 12.0 }.evaluate(o) // at noon: no slow-hours wait
         assertEquals(11, r.netHourly!!.toInt()) // 55 min: 49 + 8 × 0.5 min shopping + 2 min waiting
     }
 }
@@ -208,7 +208,7 @@ class PickupWaitTest {
     )
 
     @Test fun default_two_minutes_added() {
-        assertEquals(22.0, OfferEvaluator().withExtraTime(offer(20.0)).durationMinutes)
+        assertEquals(22.0, OfferEvaluator { 12.0 }.withExtraTime(offer(20.0)).durationMinutes)
         assertEquals(20.0, OfferEvaluator(com.offerpilot.core.rules.EvaluatorSettings(pickupWaitMinutes = 0.0)).withExtraTime(offer(20.0)).durationMinutes)
         assertEquals(25.0, OfferEvaluator(com.offerpilot.core.rules.EvaluatorSettings(pickupWaitMinutes = 5.0, peakWaitEnabled = false)).withExtraTime(offer(20.0)).durationMinutes)
     }
@@ -270,8 +270,8 @@ class RealCards1122Test {
         assertEquals(22, o.shopItems); assertEquals(30, o.shopUnits)
         assertEquals("Toronto", o.dropoffCity)
         assertEquals(com.offerpilot.core.model.OfferKind.ACCEPT, o.kind)
-        assertEquals(64.0 + 22 * 0.5 + 2, OfferEvaluator().withExtraTime(o).durationMinutes)
-        val units = OfferEvaluator(com.offerpilot.core.rules.EvaluatorSettings(shopCountUnits = true))
+        assertEquals(64.0 + 22 * 0.5 + 2, OfferEvaluator { 12.0 }.withExtraTime(o).durationMinutes)
+        val units = OfferEvaluator(com.offerpilot.core.rules.EvaluatorSettings(shopCountUnits = true)) { 12.0 }
         assertEquals(64.0 + 30 * 0.5 + 2, units.withExtraTime(o).durationMinutes)
         assertTrue(OfferEvaluator().evaluate(o).isConclusive)
     }

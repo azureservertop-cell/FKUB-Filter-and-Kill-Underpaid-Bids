@@ -40,7 +40,7 @@ class RealOfferTest {
         assertEquals(OfferSource.OCR, o.offer.source)
         assertTrue(o.offer.confidence >= 0.6f)
         // required 1.3 × 0.236 + 15 × 0.30 = 4.81; tip-free 5.50 × 0.85 = 4.68; ratio 0.97 → red (below target)
-        assertEquals(Verdict.LOSS, OfferEvaluator().evaluate(o.offer).verdict)
+        assertEquals(Verdict.LOSS, OfferEvaluator { 12.0 }.evaluate(o.offer).verdict)
     }
 
     @Test fun earnings_pill_does_not_confuse_payout() {
