@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.offerpilot.core.i18n.Lang
 import com.offerpilot.core.rules.EvaluatorSettings
+import com.offerpilot.core.rules.PeakPeriod
 import com.offerpilot.core.rules.RuleMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -40,6 +41,8 @@ class SettingsRepository(private val context: Context) {
         val shopTime = booleanPreferencesKey("shop_time_enabled")
         val pickupWait = doublePreferencesKey("pickup_wait_minutes")
         val peakWait = booleanPreferencesKey("peak_wait_enabled")
+        val peakPeriods = stringPreferencesKey("peak_periods")
+        // One period only (0.1.107 to 0.1.111); read once to carry it over.
         val peakStart = doublePreferencesKey("peak_start_hour")
         val peakEnd = doublePreferencesKey("peak_end_hour")
         val peakMultiplier = doublePreferencesKey("peak_wait_multiplier")
@@ -111,9 +114,9 @@ class SettingsRepository(private val context: Context) {
                 shopTimeEnabled = this[K.shopTime] ?: e.shopTimeEnabled,
                 pickupWaitMinutes = this[K.pickupWait] ?: e.pickupWaitMinutes,
                 peakWaitEnabled = this[K.peakWait] ?: e.peakWaitEnabled,
-                peakStartHour = this[K.peakStart] ?: e.peakStartHour,
-                peakEndHour = this[K.peakEnd] ?: e.peakEndHour,
-                peakWaitMultiplier = this[K.peakMultiplier] ?: e.peakWaitMultiplier,
+                peakPeriods = this[K.peakPeriods]?.let { PeakPeriod.parse(it) } ?: PeakPeriod().let { one ->
+                    listOf(PeakPeriod(this[K.peakStart] ?: one.startHour, this[K.peakEnd] ?: one.endHour, this[K.peakMultiplier] ?: one.multiplier))
+                },
                 // The default went from 1.5 to 0.5 (Uber's time already includes most of the shopping), and every install
                 // had the old default saved: replace a saved 1.5 once.
                 shopMinutesPerItem = (this[K.shopPerItem] ?: e.shopMinutesPerItem)
@@ -197,9 +200,7 @@ class SettingsRepository(private val context: Context) {
             p[K.shopTime] = e.shopTimeEnabled
             p[K.pickupWait] = e.pickupWaitMinutes
             p[K.peakWait] = e.peakWaitEnabled
-            p[K.peakStart] = e.peakStartHour
-            p[K.peakEnd] = e.peakEndHour
-            p[K.peakMultiplier] = e.peakWaitMultiplier
+            p[K.peakPeriods] = PeakPeriod.format(e.peakPeriods)
             p[K.shopPerItem] = e.shopMinutesPerItem
             p[K.shopPerItemSeen] = true
             p[K.shopUnits] = e.shopCountUnits

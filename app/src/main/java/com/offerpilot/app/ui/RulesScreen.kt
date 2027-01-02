@@ -34,6 +34,7 @@ import com.offerpilot.app.settings.AppSettings
 import com.offerpilot.app.settings.SettingsRepository
 import com.offerpilot.core.format.OfferMessages
 import com.offerpilot.core.rules.EvaluatorSettings
+import com.offerpilot.core.rules.PeakPeriod
 import com.offerpilot.core.rules.RuleMode
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -162,16 +163,28 @@ fun RulesScreen(s: AppSettings, repo: SettingsRepository, modifier: Modifier) {
                 style = MaterialTheme.typography.bodySmall)
             SwitchRow(
                 tr("Longer wait at peak hours", "高峰期多算等餐时间"), e.peakWaitEnabled, { v -> upd { it.copy(peakWaitEnabled = v) } },
-                tr("Between these times the waiting minutes above are multiplied. 24-hour clock, phone's local time; 17.5 = 5:30 pm.",
-                    "在这段时间里，上面的等餐分钟数会乘以倍数。24 小时制，按手机当地时间；17.5 = 下午 5:30。"),
+                tr("In these periods the waiting minutes above are multiplied. 24-hour clock, phone's local time; 17.5 = 5:30 pm. A period can run past midnight (23 to 5). Where two overlap, the larger multiplier counts.",
+                    "在这些时段里，上面的等餐分钟数会乘以倍数。24 小时制，按手机当地时间；17.5 = 下午 5:30。可以跨午夜（23 到 5）。时段重叠时用较大的倍数。"),
             )
             if (e.peakWaitEnabled) {
-                NumberField(tr("Peak starts (hour)", "高峰开始（点）"), e.peakStartHour,
-                    { v -> upd { it.copy(peakStartHour = v) } }, valid = { it in 0.0..24.0 })
-                NumberField(tr("Peak ends (hour)", "高峰结束（点）"), e.peakEndHour,
-                    { v -> upd { it.copy(peakEndHour = v) } }, valid = { it in 0.0..24.0 })
-                NumberField(tr("Waiting time ×", "等餐时间倍数"), e.peakWaitMultiplier,
-                    { v -> upd { it.copy(peakWaitMultiplier = v) } }, valid = { it in 1.0..10.0 })
+                e.peakPeriods.forEachIndexed { i, period ->
+                    fun change(f: (PeakPeriod) -> PeakPeriod) =
+                        upd { it.copy(peakPeriods = it.peakPeriods.mapIndexed { j, x -> if (j == i) f(x) else x }) }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        NumberField(tr("From", "开始"), period.startHour, { v -> change { it.copy(startHour = v) } },
+                            Modifier.weight(1f), valid = { it in 0.0..24.0 })
+                        NumberField(tr("To", "结束"), period.endHour, { v -> change { it.copy(endHour = v) } },
+                            Modifier.weight(1f), valid = { it in 0.0..24.0 })
+                        NumberField(tr("Wait ×", "倍数"), period.multiplier, { v -> change { it.copy(multiplier = v) } },
+                            Modifier.weight(1f), valid = { it in 1.0..10.0 })
+                        TextButton(onClick = { upd { it.copy(peakPeriods = it.peakPeriods.filterIndexed { j, _ -> j != i }) } }) {
+                            Text(tr("Delete", "删除"))
+                        }
+                    }
+                }
+                OutlinedButton(onClick = { upd { it.copy(peakPeriods = it.peakPeriods + PeakPeriod(23.0, 5.0, 1.5)) } }) {
+                    Text(tr("+ Add a period", "+ 添加时段"))
+                }
             }
         }
 

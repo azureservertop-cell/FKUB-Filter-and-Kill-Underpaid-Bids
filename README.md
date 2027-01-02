@@ -128,7 +128,7 @@ These are your personal filter rules, not Uber's pay standard. Minimum-earnings 
 
 ## Alerts
 
-**Waiting for food** (Rules tab, default 2 min, 0 turns it off): added to every offer's time, since Uber's estimate doesn't include waiting at the restaurant. At peak hours (on by default, 17:00–19:00 phone time, both adjustable) this waiting time is multiplied by 1.5 (adjustable).
+**Waiting for food** (Rules tab, default 2 min, 0 turns it off): added to every offer's time, since Uber's estimate doesn't include waiting at the restaurant. At peak hours (on by default, 17:00–19:00 phone time, ×1.5) this waiting time is multiplied. You can add more periods, e.g. late at night, each with its own hours and multiplier.
 
 **Shop orders** (on by default, Rules tab): Uber's time for a Shop order already includes some shopping (about 2 min per item on the cards seen so far), so when the card shows "N items", only N × 0.5 min (adjustable, 0 = nothing) is added as a margin (N = items, i.e. different products; you can switch to units, e.g. "22 items (30 units)") to the time before judging. Verified on a real "Shop & Deliver" card ("8 items (8 units)"; the item count is used). If the item count isn't read, the offer is judged on Uber's time alone.
 

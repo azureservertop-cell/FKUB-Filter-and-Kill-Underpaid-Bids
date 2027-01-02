@@ -4,6 +4,7 @@ import com.offerpilot.core.model.DeliveryOffer
 import com.offerpilot.core.model.OfferSource
 import com.offerpilot.core.rules.EvaluatorSettings
 import com.offerpilot.core.rules.OfferEvaluator
+import com.offerpilot.core.rules.PeakPeriod
 import com.offerpilot.core.stats.OfferRecord
 import com.offerpilot.core.stats.OfferStats
 import java.util.Calendar
@@ -29,17 +30,35 @@ class PeakWaitTest {
     @Test
     fun switch_off_empty_range_and_no_wait() {
         assertEquals(22.0, minutesAt(18.0, EvaluatorSettings(peakWaitEnabled = false)))
-        assertEquals(22.0, minutesAt(18.0, EvaluatorSettings(peakStartHour = 18.0, peakEndHour = 18.0)))
+        assertEquals(22.0, minutesAt(18.0, EvaluatorSettings(peakPeriods = listOf(PeakPeriod(18.0, 18.0)))))
         assertEquals(20.0, minutesAt(18.0, EvaluatorSettings(pickupWaitMinutes = 0.0)))
     }
 
     @Test
     fun range_may_run_past_midnight() {
-        val s = EvaluatorSettings(peakStartHour = 22.5, peakEndHour = 1.0)
+        val s = EvaluatorSettings(peakPeriods = listOf(PeakPeriod(22.5, 1.0)))
         assertEquals(22.0, minutesAt(22.0, s))
         assertEquals(23.0, minutesAt(22.5, s))
         assertEquals(23.0, minutesAt(0.5, s))
         assertEquals(22.0, minutesAt(1.0, s))
+    }
+
+    @Test
+    fun several_periods_each_with_its_own_multiplier() {
+        val s = EvaluatorSettings(peakPeriods = listOf(PeakPeriod(), PeakPeriod(23.0, 5.0, 2.0), PeakPeriod(18.0, 20.0, 3.0)))
+        assertEquals(23.0, minutesAt(17.5, s))
+        assertEquals(26.0, minutesAt(18.5, s)) // overlap: the larger one
+        assertEquals(24.0, minutesAt(2.0, s))
+        assertEquals(22.0, minutesAt(12.0, s))
+        assertEquals(22.0, minutesAt(18.0, EvaluatorSettings(peakPeriods = emptyList())))
+    }
+
+    @Test
+    fun periods_survive_saving() {
+        val list = listOf(PeakPeriod(), PeakPeriod(23.5, 5.0, 2.0))
+        assertEquals(list, PeakPeriod.parse(PeakPeriod.format(list)))
+        assertEquals(emptyList(), PeakPeriod.parse(PeakPeriod.format(emptyList())))
+        assertEquals(listOf(PeakPeriod()), PeakPeriod.parse("x;17,19,1.5;1,2"))
     }
 
     @Test
